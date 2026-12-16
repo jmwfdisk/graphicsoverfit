@@ -1,0 +1,7 @@
+/admin/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex
+  Content-Security-Policy: default-src 'self'; img-src 'self' https://graphicsoverfit.co.kr http://localhost:8090 data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'

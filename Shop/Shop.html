@@ -10,7 +10,6 @@
     /* ===== 스토어 목록 ===== */
     .title-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
     .store-notice { margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: 0.5px; line-height: 1.6; color: var(--orange); word-break: keep-all; }
-    .store-notice > span { display: inline-block; }
     .store-notice a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
     .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .filters button, .filters select { height: 38px; padding: 0 18px; border: 1px solid var(--ink); border-radius: 30px; background: transparent; color: var(--ink); font-family: inherit; font-size: 12px; line-height: 36px; cursor: pointer; -webkit-appearance: none; appearance: none; }
@@ -82,9 +81,13 @@
     .buy-links { display: flex; justify-content: flex-end; margin-top: 12px; }
     .buy-links a { padding-bottom: 3px; border-bottom: 1px solid var(--ink); font-size: 12px; }
     .buy-desc { margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--line); font-size: 13px; line-height: 1.75; color: var(--muted); word-break: keep-all; }
-    /* products.js의 설명 HTML은 검정 배경용 인라인 색(#fff)과 밝은 선 사이즈표를 쓰므로 여기서 보정 */
-    .buy-desc [style*="color"] { color: var(--ink) !important; }
-    .buy-desc img { display: block; padding: 8px; border-radius: 10px; background: var(--ink); }
+    .buy-desc .desc-head { display: block; color: var(--ink); }
+    .buy-desc .desc-list { list-style: none; margin: 0 0 16px; padding: 0; }
+    .buy-desc .desc-list li { padding-left: 1.7em; text-indent: -0.9em; }
+    .buy-desc .desc-list li::before { content: "• "; }
+    /* 사이즈표는 투명 바탕에 밝은 선이라 어두운 판 위에 올린다 */
+    .buy-desc img { display: block; width: 100%; padding: 8px; border-radius: 10px; background: var(--ink); }
+    .grid-empty { grid-column: 1 / -1; padding: 60px 0; text-align: center; color: var(--muted); }
     .acc { margin-top: 14px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--muted); }
     .acc summary { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; color: var(--ink); font-weight: bold; cursor: pointer; list-style: none; }
     .acc summary::-webkit-details-marker { display: none; }
@@ -127,7 +130,7 @@
           <div class="section-head-grid">
             <div class="title-wrap">
               <h1 class="display display--md">BRAND <span class="outline">STORE</span><span class="title-dot">.</span></h1>
-              <p class="store-notice"><span>현재 브랜드 스토어는 준비 중입니다.</span> <span>지금은 <a href="https://www.musinsa.com/brand/graphicsoverfit/products?categoryCode=001001&amp;gf=A" target="_blank" rel="noopener">무신사 스토어</a>에서 만나보세요.</span></p>
+              <p class="store-notice" id="storeNotice" hidden></p>
             </div>
             <div class="filters">
               <button class="active" data-cat="all">전체</button>
@@ -244,22 +247,22 @@
       if (sort === 'priceAsc') list = [...list].sort((a, b) => a.price - b.price);
       if (sort === 'priceDesc') list = [...list].sort((a, b) => b.price - a.price);
 
-      grid.innerHTML = '';
+      grid.innerHTML = list.length ? '' : `<p class="grid-empty">${GOF_PRODUCTS.length ? '이 분류의 상품이 없습니다.' : '상품을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.'}</p>`;
       list.forEach(p => {
         const soldOut = GOF.isAllSoldOut(p);
         const card = document.createElement('div');
         card.className = 'product';
         card.innerHTML = `
           <div class="imgwrap">
-            ${p.badge ? `<span class="badge ${p.badge.toLowerCase()}">${p.badge}</span>` : ''}
-            ${soldOut ? '<div class="soldout-overlay">SOLD OUT</div>' : ''}
-            <img src="${p.front}" class="front" alt="${p.name} 앞면">
-            <img src="${p.back}" class="back" alt="${p.name} 뒷면">
-            ${p.limitedUntil ? `<span class="pill pill--sm limited-pill limited-pill--card"><span class="limited-full">한정 판매 · ${p.limitedUntil} 종료 예정</span><span class="limited-short">한정 · ${p.limitedUntil.replace(/^\d{4}\.\s*/, '')} 종료</span></span>` : ''}
+            ${p.badge ? `<span class="badge ${esc(p.badge.toLowerCase())}">${esc(p.badge)}</span>` : ''}
+            ${soldOut ? `<div class="soldout-overlay">${p.ended ? '판매 종료' : 'SOLD OUT'}</div>` : ''}
+            <img src="${esc(p.front)}" class="front" alt="${esc(p.name)} 앞면">
+            <img src="${esc(p.back)}" class="back" alt="${esc(p.name)} 뒷면">
+            ${p.limitedUntil && !p.ended ? `<span class="pill pill--sm limited-pill limited-pill--card"><span class="limited-full">한정 판매 · ${p.limitedUntil} 종료 예정</span><span class="limited-short">한정 · ${p.limitedUntil.replace(/^\d{4}\.\s*/, '')} 종료</span></span>` : ''}
           </div>
           <div class="product-info">
-            <div class="name">${p.name}</div>
-            <div class="sub">${p.subtitle}</div>
+            <div class="name">${esc(p.name)}</div>
+            <div class="sub">${esc(p.subtitle)}</div>
             <div class="price">${GOF.won(p.price)}</div>
           </div>`;
         card.addEventListener('click', () => openProduct(p.id));
@@ -274,7 +277,13 @@
       renderGrid();
     }));
     document.getElementById('sort').addEventListener('change', renderGrid);
-    renderGrid();
+
+    // 스토어 제목 아래 안내 문구 (관리자 설정). 문구 안의 "무신사 스토어"는 무신사 링크로 바꾼다.
+    function renderStoreNotice() {
+      const el = document.getElementById('storeNotice');
+      el.hidden = !GOF_STORE.notice;
+      el.innerHTML = esc(GOF_STORE.notice).replace('무신사 스토어', '<a href="https://www.musinsa.com/brand/graphicsoverfit/products?categoryCode=001001&amp;gf=A" target="_blank" rel="noopener">무신사 스토어</a>');
+    }
 
     // ===== 상세 모달 =====
     const modal = document.getElementById('productModal');
@@ -289,7 +298,9 @@
       document.getElementById('buySub').textContent = p.subtitle;
       document.getElementById('buyPrice').textContent = GOF.won(p.price);
       const ln = document.getElementById('limitedNote');
-      ln.innerHTML = p.limitedUntil ? `<span class="pill pill--sm limited-pill">한정 판매 · ${p.limitedUntil} 종료 예정</span><span class="limited-text">이 제품은 한정판으로 ${p.limitedUntil} 이후에는 판매가 중단됩니다. 그 전에 만나 보세요.</span>` : '';
+      ln.innerHTML = !p.limitedUntil ? ''
+        : p.ended ? `<span class="pill pill--sm limited-pill">한정 판매 종료</span><span class="limited-text">이 제품은 한정판으로 ${esc(p.limitedUntil)}에 판매가 종료되었습니다.</span>`
+        : `<span class="pill pill--sm limited-pill">한정 판매 · ${esc(p.limitedUntil)} 종료 예정</span><span class="limited-text">이 제품은 한정판으로 ${esc(p.limitedUntil)} 이후에는 판매가 중단됩니다. 그 전에 만나 보세요.</span>`;
       ln.style.display = p.limitedUntil ? '' : 'none';
       document.getElementById('qtyView').textContent = '1';
       document.getElementById('optError').textContent = '';
@@ -327,7 +338,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'chip color' + (GOF.isSoldOut(p, c) ? ' soldout' : '');
-        btn.innerHTML = `<span class="swatch" style="background:${SWATCH[c] || '#888'}"></span>${c}`;
+        btn.innerHTML = `<span class="swatch" style="background:${SWATCH[c] || '#888'}"></span>${esc(c)}`;
         btn.addEventListener('click', () => { if (!GOF.isSoldOut(p, c)) selectColor(c); });
         wrap.appendChild(btn);
       });
@@ -453,8 +464,8 @@
       const so = GOF.isSoldOut(cur.product, cur.color);
       const bc = document.getElementById('btnCart'), bb = document.getElementById('btnBuy');
       bc.disabled = so; bb.disabled = so;
-      bb.textContent = so ? 'SOLD OUT' : '바로 구매';
-      document.getElementById('optError').textContent = so ? '품절된 상품입니다.' : '';
+      bb.textContent = cur.product.ended ? '판매 종료' : so ? 'SOLD OUT' : '바로 구매';
+      document.getElementById('optError').textContent = cur.product.ended ? '판매가 종료된 상품입니다.' : so ? '품절된 상품입니다.' : '';
     }
 
     function addToCart(goCheckout) {
@@ -497,9 +508,15 @@
       if (e.key === 'ArrowLeft') prevImage();
     });
 
-    // ?p=상품id 로 열면 바로 모달
-    const qp = new URLSearchParams(location.search).get('p');
-    if (qp) openProduct(qp);
+    // 상품 목록이 준비되면 그린다. ?p=상품id 로 열면 바로 모달.
+    // 보관해 둔 목록으로 먼저 그린 뒤, 서버에서 새 목록이 오면(gof:products) 목록만 다시 그린다.
+    GOF.ready.then(() => {
+      renderGrid();
+      renderStoreNotice();
+      const qp = new URLSearchParams(location.search).get('p');
+      if (qp) openProduct(qp);
+    });
+    document.addEventListener('gof:products', () => { renderGrid(); renderStoreNotice(); });
   </script>
   <script src="../assets/site.js"></script>
 </body>

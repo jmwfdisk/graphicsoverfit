@@ -185,7 +185,7 @@
             <a class="btn-bracket bracket" href="./Shop/Shop.html">View all</a>
           </div>
         </div>
-        <div class="log-grid">
+        <div class="log-grid" id="featuredGrid">
           <a class="log-card" href="./Shop/Shop.html?p=essential-logo-tee">
             <img src="./NewTrending/image/new/new-02-f.png" alt="ESSENTIAL LOGO TEE" loading="lazy">
             <div class="log-card-body">
@@ -422,7 +422,31 @@
     })();
   </script>
   <script src="./Shop/config.js"></script>
+  <script src="./Shop/products.js"></script>
   <script src="./Shop/cart.js"></script>
+  <script>
+    // 제품 칸 : 관리자 페이지의 "메인 화면 제품 칸" 설정대로 다시 그린다. 상품 목록을 못 받으면 위의 기본 마크업이 그대로 남는다.
+    (function () {
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      function renderFeatured() {
+        const grid = document.getElementById('featuredGrid');
+        const list = GOF_STORE.featured.map(GOF.findProduct).filter(Boolean);
+        if (!grid || !list.length) return;
+        grid.innerHTML = list.map(p => `
+          <a class="log-card" href="./Shop/Shop.html?p=${encodeURIComponent(p.id)}">
+            <img src="${esc(p.front)}" alt="${esc(GOF.shortName(p))}" loading="lazy">
+            <div class="log-card-body">
+              <p class="label"><span>${p.category === 'artwork' ? 'Artwork' : 'Basic'}</span><span>${GOF.won(p.price)}</span></p>
+              <h3>${esc(GOF.shortName(p))}</h3>
+              <p class="body">${esc(p.subtitle)}</p>
+              <p class="log-card-foot"><span>Brand store</span><span>↗</span></p>
+            </div>
+          </a>`).join('');
+      }
+      GOF.ready.then(renderFeatured);
+      document.addEventListener('gof:products', renderFeatured);
+    })();
+  </script>
   <script src="./assets/site.js"></script>
 </body>
 </html>

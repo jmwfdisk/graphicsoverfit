@@ -168,9 +168,10 @@
   imageList = images;
   currentIndex = 0;
   document.getElementById('modalTitle').innerText = title;
-  const SHOP_MAP = {"Brush Typography Logo TEE": "brush-typography-logo-tee", "ESSENTIAL LOGO TEE": "essential-logo-tee", "Golden Youth Art TEE": "golden-youth-art-tee", "Pure Youth Art TEE": "pure-youth-art-tee", "SPIRIT Art TEE": "spirit-art-tee"};
+  // 스토어에서 파는 상품이면(제목이 같은 상품) "브랜드 스토어에서 구매" 버튼을 보여 준다
+  const shopItem = (window.GOF_PRODUCTS || []).find(p => GOF.shortName(p) === title);
   const buy = document.getElementById('modalBuyLink');
-  if (SHOP_MAP[title]) { buy.href = '../Shop/Shop.html?p=' + SHOP_MAP[title]; buy.style.display = 'block'; } else { buy.style.display = 'none'; }
+  if (shopItem) { buy.href = '../Shop/Shop.html?p=' + encodeURIComponent(shopItem.id); buy.style.display = 'block'; } else { buy.style.display = 'none'; }
   document.getElementById('modalDescription').innerHTML = descriptionHTML;
   document.getElementById('productModal').style.display = 'flex';
   updateModalImage();
@@ -256,6 +257,7 @@
 });
 </script>
   <script src="../Shop/config.js"></script>
+  <script src="../Shop/products.js"></script>
   <script src="../Shop/cart.js"></script>
   <script src="../assets/site.js"></script>
 </body>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>GOF Admin</title>
+  <link rel="stylesheet" href="./admin.css" />
+</head>
+<body>
+
+  <!-- 로그인 -->
+  <div class="login" id="login" hidden>
+    <form id="loginForm" autocomplete="on">
+      <span class="label">Graphics Overfit · Store admin</span>
+      <h1>관리자 로그인</h1>
+      <div class="field"><label class="label" for="loginEmail">이메일</label><input class="in" id="loginEmail" type="email" autocomplete="username" required></div>
+      <div class="field"><label class="label" for="loginPw">비밀번호</label><input class="in" id="loginPw" type="password" autocomplete="current-password" required></div>
+      <button class="pill solid" type="submit">로그인</button>
+      <p class="msg err" id="loginErr" role="alert"></p>
+    </form>
+  </div>
+
+  <!-- 관리 화면 -->
+  <div class="app" id="app" hidden>
+    <aside class="side">
+      <div class="brand">GRAPHICS<br>OVERFIT<small class="label">Store admin</small></div>
+      <nav class="nav" aria-label="관리 메뉴">
+        <a href="#orders" data-nav="orders">주문 <span class="count" id="navToShip" hidden></span></a>
+        <a href="#products" data-nav="products">상품</a>
+        <a href="#returns" data-nav="returns">교환 · 반품 <span class="count" id="navReturns" hidden></span></a>
+        <a href="#settings" data-nav="settings">스토어 설정</a>
+      </nav>
+      <div class="side-foot">
+        <a id="storeLink" href="#" target="_blank" rel="noopener">스토어 보기 ↗</a>
+        <span id="who"></span>
+        <button class="linklike" id="logoutBtn" type="button">로그아웃</button>
+      </div>
+    </aside>
+    <main class="main" id="view" aria-live="polite"></main>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <input type="file" id="filePick" accept="image/jpeg,image/png,image/webp" multiple hidden>
+
+  <script src="./admin.js"></script>
+</body>
+</html>

@@ -95,6 +95,32 @@ ${itemLines(items)}
   results.forEach((r) => { if (r.status === "rejected") console.log("[notify] 오류", r.reason); });
 }
 
+// 발송 안내 — 고객에게 메일 + 알림톡(KAKAO_TEMPLATE_SHIP 이 등록된 경우). 송장 조회는 택배사 사이트에서 번호로.
+export async function notifyShipped(env, order, items, buyer, shipping) {
+  const text = `${buyer.name}님, 주문하신 상품을 발송했습니다.
+
+주문번호 : ${order.order_id}
+택배사 : ${order.carrier}
+송장 번호 : ${order.tracking_no}
+${itemLines(items)}
+
+배송지 : (${shipping.zip}) ${shipping.addr1} ${shipping.addr2}
+보통 발송 후 1~2일 안에 도착합니다. 송장 번호는 택배사 홈페이지에서 조회할 수 있습니다.
+
+교환·반품 : ${env.SITE_URL}/Shop/return.html (수령 후 7일 이내, 단순 변심 시 왕복 배송비 6,000원 고객 부담)
+문의 : ${env.REPLY_TO}
+`;
+  const results = await Promise.allSettled([
+    sendEmail(env, { to: buyer.email, subject: `[그래픽스오버핏] 상품을 발송했습니다 (${order.order_id})`, text }),
+    sendKakao(env, {
+      templateId: env.KAKAO_TEMPLATE_SHIP,
+      to: buyer.phone,
+      variables: { "#{주문번호}": order.order_id, "#{택배사}": order.carrier, "#{송장번호}": order.tracking_no },
+    }),
+  ]);
+  results.forEach((r) => { if (r.status === "rejected") console.log("[notify] 오류", r.reason); });
+}
+
 export async function notifyReturnReceived(env, ret, order, buyer) {
   const items = JSON.parse(ret.items_json);
   const subject = `[GOF 반품접수] ${ret.return_id} (${ret.type}/${ret.reason}) 주문 ${order.order_id}`;

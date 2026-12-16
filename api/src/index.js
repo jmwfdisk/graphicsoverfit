@@ -5,19 +5,22 @@
 //   POST /webhooks/toss        PAYMENT_STATUS_CHANGED (가상계좌 입금·취소)
 //   GET  /orders/lookup        주문번호+연락처 본인 확인 (반품용)
 //   POST /returns              교환·반품 접수
-//   POST /admin/cancel         관리자 취소 (전액/부분)  — Authorization: Bearer ADMIN_TOKEN
+//   GET  /products             스토어 화면용 상품 목록 + 스토어 설정
+//   GET  /img/:id              관리자가 올린 상품 사진
+//   /admin/api/*               관리자 API (세션 쿠키) — admin.js. 관리자 화면은 public/admin/ 정적 파일
 //   GET  /health
 
-import { priceItems, RETURN_SHIPPING_FEE } from "./catalog.js";
+import { priceItems, loadProducts, loadSettings, saleEnded, RETURN_SHIPPING_FEE } from "./catalog.js";
 import { notifyOrderPaid, notifyReturnReceived } from "./notify.js";
+import { json, readJson, nowIso, digits, clientIp, kstDate, yymmdd, randomCode, rateLimited } from "./util.js";
+import { tossFetch, statusFromToss } from "./toss.js";
+import { handleAdmin } from "./admin.js";
 
-const TOSS_API = "https://api.tosspayments.com/v1";
 const RETURN_WINDOW_DAYS = 14; // 폼 허용 기간 (승인일 기준). 실제 7일 규정은 관리자가 수령일로 판단
 const LOOKUP_MAX_FAILS = 5;
 const LOOKUP_BLOCK_MIN = 10;
-const RATE_WINDOW_MIN = 10;
-const ORDERS_PER_WINDOW = 20;   // IP당 주문 생성
-const CONFIRMS_PER_WINDOW = 30; // IP당 결제 승인 시도
+const ORDERS_PER_WINDOW = 20;   // IP당 10분에 주문 생성
+const CONFIRMS_PER_WINDOW = 30; // IP당 10분에 결제 승인 시도
 
 export default {
   async fetch(request, env, ctx) {
@@ -25,9 +28,17 @@ export default {
     const origin = request.headers.get("Origin") || "";
     const cors = corsHeaders(env, origin);
 
+    // 관리자 API 는 같은 출처의 관리자 화면만 쓰므로 CORS 허용 헤더를 붙이지 않는다
+    if (url.pathname.startsWith("/admin/api/")) {
+      try { return await handleAdmin(request, env, ctx, url); }
+      catch (e) { console.log("[admin] unhandled", e && e.stack || e); return json({ error: "INTERNAL" }, 500, { "Cache-Control": "no-store" }); }
+    }
+    if (url.pathname === "/admin") return Response.redirect(url.origin + "/admin/", 302);
+
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
 
     try {
+      if (request.method === "GET" && url.pathname.startsWith("/img/")) return await serveImage(env, url.pathname.slice(5));
       const route = `${request.method} ${url.pathname}`;
       let res;
       switch (route) {
@@ -37,7 +48,7 @@ export default {
         case "POST /webhooks/toss":       res = await tossWebhook(request, env); break;
         case "GET /orders/lookup":        res = await lookupOrder(request, env, url); break;
         case "POST /returns":             res = await createReturn(request, env, ctx); break;
-        case "POST /admin/cancel":        res = await adminCancel(request, env); break;
+        case "GET /products":             res = await listProducts(env); break;
         default:                          res = json({ error: "NOT_FOUND" }, 404);
       }
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
@@ -53,10 +64,6 @@ export default {
 
 // ---------- helpers ----------
 
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json; charset=utf-8" } });
-}
-
 function corsHeaders(env, origin) {
   const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
   const h = {
@@ -71,50 +78,6 @@ function corsHeaders(env, origin) {
   return h;
 }
 
-async function readJson(request) {
-  try { return await request.json(); } catch (e) { return null; }
-}
-
-function nowIso() { return new Date().toISOString(); }
-
-function clientIp(request) {
-  return request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "local";
-}
-
-// 고정 창 요청 제한 (IP + 용도별). 한 문장으로 증가·초기화하므로 동시 요청에도 셈이 맞는다.
-// 제한 테이블에 문제가 생겨도 주문·결제는 막지 않는다.
-async function rateLimited(env, scope, ip, max) {
-  try {
-    const now = Date.now();
-    const cutoff = new Date(now - RATE_WINDOW_MIN * 60000).toISOString();
-    const row = await env.DB.prepare(
-      `INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, ?)
-       ON CONFLICT(key) DO UPDATE SET
-         count = CASE WHEN window_start < ? THEN 1 ELSE count + 1 END,
-         window_start = CASE WHEN window_start < ? THEN excluded.window_start ELSE window_start END
-       RETURNING count`
-    ).bind(`${scope}:${ip}`, new Date(now).toISOString(), cutoff, cutoff).first();
-    return !!row && row.count > max;
-  } catch (e) {
-    console.log("[rate] skipped", e && e.message || e);
-    return false;
-  }
-}
-
-function randomCode(len) {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const buf = new Uint8Array(len);
-  crypto.getRandomValues(buf);
-  return [...buf].map((b) => chars[b % chars.length]).join("");
-}
-
-function yymmdd() {
-  const d = new Date(Date.now() + 9 * 3600 * 1000); // KST
-  return d.toISOString().slice(2, 10).replace(/-/g, "");
-}
-
-function digits(s) { return String(s || "").replace(/\D/g, ""); }
-
 function validBuyer(b) {
   return b && typeof b.name === "string" && b.name.trim().length >= 1 && b.name.length <= 40
     && /^\d{9,11}$/.test(digits(b.phone))
@@ -126,29 +89,26 @@ function validShipping(s) {
     && typeof s.addr2 === "string" && s.addr2.length <= 200 && (s.memo == null || (typeof s.memo === "string" && s.memo.length <= 200));
 }
 
-function tossAuth(env) {
-  return "Basic " + btoa(env.TOSS_SECRET_KEY + ":");
+// ---------- GET /products · /img ----------
+
+// 스토어 화면이 읽는 상품 목록. 숨김 상품은 빼고, 한정 판매가 끝난 상품은 ended 로 표시해 보낸다.
+async function listProducts(env) {
+  const [products, settings] = await Promise.all([loadProducts(env), loadSettings(env)]);
+  const today = kstDate();
+  const res = json({ products: products.map(({ status, sort, updatedAt, ...p }) => ({ ...p, ended: saleEnded(p, today) })), settings });
+  res.headers.set("Cache-Control", "public, max-age=60");
+  return res;
 }
 
-async function tossFetch(env, path, body) {
-  const headers = { Authorization: tossAuth(env), "Content-Type": "application/json" };
-  // 테스트 환경 에러 재현: .dev.vars 에 TOSS_TEST_CODE=REJECT_CARD_PAYMENT 등 (테스트 키에서만 동작, 라이브 키는 무시됨)
-  if (env.TOSS_TEST_CODE && String(env.TOSS_SECRET_KEY || "").startsWith("test_")) headers["TossPayments-Test-Code"] = env.TOSS_TEST_CODE;
-  const res = await fetch(TOSS_API + path, {
-    method: body ? "POST" : "GET",
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
+async function serveImage(env, id) {
+  const row = /^[a-z0-9]{8,32}$/.test(id) ? await env.DB.prepare(`SELECT mime, bytes FROM images WHERE id = ?`).bind(id).first() : null;
+  if (!row) return new Response("Not found", { status: 404 });
+  return new Response(row.bytes instanceof ArrayBuffer ? row.bytes : new Uint8Array(row.bytes), {
+    headers: {
+      "Content-Type": row.mime, "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff", "Access-Control-Allow-Origin": "*",
+    },
   });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
-}
-
-function statusFromToss(p) {
-  if (p.status === "DONE") return "PAID";
-  if (p.status === "WAITING_FOR_DEPOSIT") return "WAITING_DEPOSIT";
-  if (p.status === "CANCELED" || p.status === "PARTIAL_CANCELED") return "CANCELED";
-  if (p.status === "ABORTED" || p.status === "EXPIRED") return "FAILED";
-  return "READY";
 }
 
 // ---------- POST /orders ----------
@@ -160,7 +120,7 @@ async function createOrder(request, env) {
   if (!validBuyer(body.buyer)) return json({ error: "BAD_BUYER" }, 400);
   if (!validShipping(body.shipping)) return json({ error: "BAD_SHIPPING" }, 400);
 
-  const priced = priceItems(body.items);
+  const priced = await priceItems(env, body.items);
   if (!priced.ok) return json({ error: priced.error }, 400);
 
   const buyer = { name: body.buyer.name.trim(), phone: digits(body.buyer.phone), email: body.buyer.email.trim() };
@@ -194,7 +154,7 @@ async function confirmPayment(request, env, ctx) {
   if (!order) return json({ error: "ORDER_NOT_FOUND" }, 404);
 
   // 멱등: 이미 승인된 주문은 저장값 반환
-  if (order.status === "PAID" || order.status === "WAITING_DEPOSIT") {
+  if (["PAID", "WAITING_DEPOSIT", "SHIPPED"].includes(order.status)) {
     return json(orderSummary(order));
   }
   if (order.status !== "READY") return json({ error: "ORDER_NOT_PAYABLE", status: order.status }, 409);
@@ -210,13 +170,13 @@ async function confirmPayment(request, env, ctx) {
     // 승인 실패로 주문을 닫지 않는다 — 주문번호만 아는 제3자가 가짜 paymentKey로 남의 주문을 막을 수 없게 하고, 일시 오류 뒤 재시도도 허용.
     // 같은 주문의 다른 요청이 그 사이 승인을 끝냈으면 그 결과를 돌려준다.
     const latest = await env.DB.prepare(`SELECT * FROM orders WHERE order_id = ?`).bind(order.order_id).first();
-    if (latest && (latest.status === "PAID" || latest.status === "WAITING_DEPOSIT")) return json(orderSummary(latest));
+    if (latest && ["PAID", "WAITING_DEPOSIT", "SHIPPED"].includes(latest.status)) return json(orderSummary(latest));
     console.log("[confirm] toss failed", order.order_id, t.status, t.data && t.data.code);
     return json({ error: t.data.code || "TOSS_CONFIRM_FAILED", message: t.data.message || "" }, 402);
   }
 
   const p = t.data;
-  const status = statusFromToss(p);
+  const status = statusFromToss(p, order.status);
   await env.DB.prepare(
     `UPDATE orders SET status = ?, payment_key = ?, method = ?, approved_at = ?, payment_json = ?, updated_at = ? WHERE order_id = ?`
   ).bind(status, p.paymentKey, p.method || null, p.approvedAt || null, JSON.stringify(p), nowIso(), order.order_id).run();
@@ -263,12 +223,12 @@ async function tossWebhook(request, env) {
   const t = await tossFetch(env, `/payments/${encodeURIComponent(paymentKey)}`);
   if (!t.ok) return json({ ok: false }, 502);
   const p = t.data;
-  const status = statusFromToss(p);
 
   const order = await env.DB.prepare(`SELECT * FROM orders WHERE order_id = ?`).bind(p.orderId).first();
   if (!order) return json({ ok: true, ignored: true });
 
-  const wasPaid = order.status === "PAID";
+  const status = statusFromToss(p, order.status);
+  const wasPaid = order.status === "PAID" || order.status === "SHIPPED";
   await env.DB.prepare(
     `UPDATE orders SET status = ?, payment_key = ?, method = ?, approved_at = ?, payment_json = ?, updated_at = ? WHERE order_id = ?`
   ).bind(status, p.paymentKey, p.method || order.method, p.approvedAt || order.approved_at, JSON.stringify(p), nowIso(), order.order_id).run();
@@ -325,7 +285,7 @@ async function verifyOrderOwner(env, request, orderId, phone) {
 }
 
 function returnableInfo(order) {
-  if (order.status !== "PAID" || !order.approved_at) return { returnable: false, reason: "NOT_PAID" };
+  if (!["PAID", "SHIPPED"].includes(order.status) || !order.approved_at) return { returnable: false, reason: "NOT_PAID" };
   const days = (Date.now() - new Date(order.approved_at).getTime()) / 86400000;
   if (days > RETURN_WINDOW_DAYS) return { returnable: false, reason: "WINDOW_EXPIRED" };
   return { returnable: true };
@@ -378,7 +338,7 @@ async function createReturn(request, env, ctx) {
     if (!match || !Number.isInteger(qty) || qty < 1 || qty > match.qty) return json({ error: "BAD_ITEM" }, 400);
     const line = { id: match.id, name: match.name, color: match.color, size: match.size, qty, unitPrice: match.unitPrice };
     if (body.type === "EXCHANGE") {
-      if (!["S", "M", "L"].includes(sel.exchangeSize)) return json({ error: "BAD_EXCHANGE_SIZE" }, 400);
+      if (typeof sel.exchangeSize !== "string" || !/^[A-Za-z0-9]{1,6}$/.test(sel.exchangeSize)) return json({ error: "BAD_EXCHANGE_SIZE" }, 400);
       line.exchangeSize = sel.exchangeSize;
     }
     items.push(line);
@@ -409,38 +369,4 @@ async function createReturn(request, env, ctx) {
   const ret = { return_id: returnId, type: body.type, reason: body.reason, items_json: JSON.stringify(items), detail, refund_account_json: refundAccount ? JSON.stringify(refundAccount) : null };
   ctx.waitUntil(notifyReturnReceived(env, ret, order, buyer));
   return json({ ok: true, returnId });
-}
-
-// ---------- POST /admin/cancel ----------
-
-async function adminCancel(request, env) {
-  const auth = request.headers.get("Authorization") || "";
-  if (!env.ADMIN_TOKEN || auth !== `Bearer ${env.ADMIN_TOKEN}`) return json({ error: "UNAUTHORIZED" }, 401);
-  const body = await readJson(request);
-  if (!body || typeof body.orderId !== "string") return json({ error: "BAD_REQUEST" }, 400);
-
-  const order = await env.DB.prepare(`SELECT * FROM orders WHERE order_id = ?`).bind(body.orderId).first();
-  if (!order || !order.payment_key) return json({ error: "ORDER_NOT_FOUND" }, 404);
-  if (!["PAID", "WAITING_DEPOSIT"].includes(order.status)) return json({ error: "NOT_CANCELABLE", status: order.status }, 409);
-
-  const payload = { cancelReason: (body.reason || "관리자 취소").slice(0, 200) };
-  if (body.cancelAmount != null) {
-    const ca = Number(body.cancelAmount);
-    if (!Number.isInteger(ca) || ca <= 0 || ca > order.amount) return json({ error: "BAD_CANCEL_AMOUNT" }, 400);
-    payload.cancelAmount = ca;
-  }
-  if (body.refundReceiveAccount) payload.refundReceiveAccount = body.refundReceiveAccount; // {bank, accountNumber, holderName}
-
-  const t = await tossFetch(env, `/payments/${encodeURIComponent(order.payment_key)}/cancel`, payload);
-  if (!t.ok) return json({ error: t.data.code || "TOSS_CANCEL_FAILED", message: t.data.message || "" }, 502);
-
-  const p = t.data;
-  const status = statusFromToss(p);
-  await env.DB.prepare(`UPDATE orders SET status = ?, payment_json = ?, updated_at = ? WHERE order_id = ?`)
-    .bind(status, JSON.stringify(p), nowIso(), order.order_id).run();
-  if (body.returnId) {
-    await env.DB.prepare(`UPDATE returns SET status = 'REFUNDED', updated_at = ? WHERE return_id = ?`).bind(nowIso(), body.returnId).run();
-  }
-  const canceled = (p.cancels || []).reduce((s, c) => s + (c.cancelAmount || 0), 0);
-  return json({ ok: true, status, canceledAmount: canceled, balanceAmount: p.balanceAmount });
 }

@@ -17,13 +17,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 python3 doc/dev_server.py        # http://localhost:8090 — 캐시 없는 미리보기 서버 (추천)
 python3 -m http.server 8080       # 기본 서버. 캐시 지시를 안 보내 Safari가 예전 HTML을 다시 보여 줄 수 있음 (⌥⌘R 필요)
-cd api && npm run dev             # 결제 Worker 로컬 (포트 8787). 최초 1회 npm install && npm run db:local, .dev.vars는 .dev.vars.example 복사
+cd api && npm run dev             # 결제 Worker + 관리자 화면 로컬 (포트 8787, 관리자는 http://localhost:8787/admin/). 최초 1회 npm install && npm run db:local(스키마 + 기본 상품), .dev.vars는 .dev.vars.example 복사
 cd api && npm run deploy          # Worker 배포 (= npx wrangler deploy). 시크릿은 npx wrangler secret put NAME
 cd api && npm run db:remote       # 배포 D1에 schema.sql 적용 (CREATE TABLE IF NOT EXISTS 라 재실행 안전)
+cd api && npm run add-admin       # 관리자 계정 추가·비밀번호 변경 (배포 DB, 대화형 — 사용자가 터미널에서 실행). 로컬 DB는 뒤에 -- --local
 curl https://gof-shop-api.k-market-pages.workers.dev/health   # 배포 Worker 생존 확인
 ```
 
-`npm run dev`(wrangler dev)는 Claude 실행 환경에서 출력 없이 멈춘 이력이 있다 — 로컬 결제·주문 시험이 필요하면 사용자에게 터미널에서 직접 띄워 달라고 할 것.
+`npm run dev`(wrangler dev)와 `wrangler deploy`는 이 맥에 `npx wrangler login`이 되어 있어야 한다(2026-12-16에 로그인함). 로그인이 풀리면 출력 없이 멈추거나 인증 오류가 나므로, 그때는 사용자에게 터미널에서 `cd api && npx wrangler login`을 부탁할 것.
 
 브라우저 주소는 `localhost`로 접속할 것 — 사용자 맥의 `127.0.0.1:8080`에는 .com 사이트 서버가 따로 떠 있어 다른 사이트가 나온다. Worker CORS는 `localhost`·`127.0.0.1`의 모든 포트를 허용하므로 8090에서도 API 호출 가능.
 
@@ -70,9 +71,10 @@ Shop/success.html, fail.html            # 결제 결과
 Shop/return.html                        # 교환·반품 접수 (주문 조회 → 접수 → 완료)
 Shop/terms.html, privacy.html           # 약관·개인정보처리방침
 assets/site.css, site.js                # ★ 공용 스타일·셸 (전 페이지). 같은 폴더의 `site 2.css`·`site 2.js`는 옛 사본(미추적) — 참조·수정 금지
-Shop/config.js, products.js, cart.js    # ★ 공용 스크립트 (설정·사업자 정보 / 카탈로그 / 장바구니)
+Shop/config.js, products.js, cart.js    # ★ 공용 스크립트 (설정·사업자 정보 / 상품 목록 로더 / 장바구니)
 image/                                  # 루트 공용 이미지 (mainlogo2.png = 메뉴 로고, 슬라이더, 팝업)
-api/                                    # Cloudflare Worker + D1 (결제 승인·주문·반품 API). GitHub Pages가 서빙해도 무해
+api/                                    # Cloudflare Worker + D1 (결제·주문·반품 API + 상품 DB + 관리자 페이지). GitHub Pages가 서빙해도 무해
+api/public/admin/                       # 관리자 화면 (Worker가 /admin/ 으로 서빙. index.html·admin.css·admin.js)
 ```
 
 각 섹션 폴더는 자체 `image/` 디렉토리를 가짐.
@@ -125,30 +127,40 @@ api/                                    # Cloudflare Worker + D1 (결제 승인�
 |---|---|---|
 | 목록 ↔ 그림 전환 | `index.html` | `[data-switcher]` 안의 `a[data-key]`를 켜면 같은 key의 `figure`/`img`가 보임. `scroll`은 IntersectionObserver(화면 가운데, 900px 초과만)+마우스·포커스, `hover`는 마우스·포커스만. 컬렉션(`.story`)·큐레이터(`.roster`) 둘 다 `scroll` |
 | 프로모 팝업 | `index.html` | `#promo-popup`, `localStorage` `gof_popup_ts`(24시간 비표시), `POPUP_ENABLED` 스위치(현재 false), `showGofPopup()` 전역 헬퍼 |
-| 제품 상세 모달 | `NewTrending/*.html` | 인라인 `onclick="showModal([이미지경로...], 제목, 설명HTML)"`. 이미지 배열은 모바일 크롭(`-m*`)을 앞에, 원본 `-f`/`-b`를 뒤에. 제목이 `SHOP_MAP`에 있으면 "브랜드 스토어에서 구매" 버튼 표시 |
+| 제품 상세 모달 | `NewTrending/*.html` | 인라인 `onclick="showModal([이미지경로...], 제목, 설명HTML)"`. 이미지 배열은 모바일 크롭(`-m*`)을 앞에, 원본 `-f`/`-b`를 뒤에. 제목이 스토어 상품 이름(`GOF.shortName`, 앞의 `[BASIC]` 등 제외)과 같으면 "브랜드 스토어에서 구매" 버튼 표시 |
 | 제품 카드 hover | `.product` 공용 | `img.back`이 있으면 hover 시 앞면 ↔ 뒷면 |
 | 룩북 갤러리 모달 | `look book/Curator.html` | `galleryMap[key]`·`productInfo[key]` ↔ `img.gallery-item[data-gallery=key]`. 스와이프(50px, `swipeStarted` 가드), ESC |
 | 룩북 그리드 페이지네이션 | `look book/Curator.html` | **IIFE로 즉시 실행** — 인라인 `onclick`이 `window.prevGridSlide/nextGridSlide`를 참조하므로 DOMContentLoaded로 감싸지 말 것. 8개씩, 한 묶음뿐이면 CSS가 화살표·도트를 숨김 |
 
-### Shop / api (자체 스토어)
+### Shop / api (자체 스토어 + 관리자 페이지)
 
-- 계획·결정 이력: `doc/Shop_직접구매_토스페이먼츠_연동계획.md`. 결제는 토스페이먼츠 결제위젯 v2, 승인은 Worker(`api/src/index.js`)가 수행.
-- API 라우트 : `POST /orders`, `/payments/confirm`, `/webhooks/toss`, `GET /orders/lookup`, `POST /returns`, `/admin/cancel`(Bearer `ADMIN_TOKEN`), `GET /health`. D1 테이블 `orders`·`returns`·`lookup_attempts`(조회 5회 실패 → 10분 차단)·`rate_limits`(IP당 10분에 주문 생성 20회·승인 시도 30회, 넘으면 429 `TOO_MANY_REQUESTS`). 승인 실패는 주문을 `FAILED`로 닫지 않고 `READY`로 둔다(재시도 허용). `schema.sql`을 바꾸면 `npm run db:remote` → `npm run deploy` 순서. 알림은 `api/src/notify.js`(Resend 메일, 솔라피 알림톡 — 키 없으면 로그만).
-- **가격·품절은 두 곳 동시 수정 후 Worker 재배포**: `Shop/products.js`(표시용) ↔ `api/src/catalog.js`(서버 신뢰 원본, `cd api && npx wrangler deploy`). 서버는 클라이언트가 보낸 금액을 무시하고 카탈로그로 재계산. 메인 `index.html`의 제품 4칸에도 가격이 하드코딩되어 있으니 함께 수정. **새 상품 추가 체크리스트** : `products.js` + `catalog.js` + Worker 재배포 + `index.html` 제품 칸 + `NewTrending/*.html` 3개 페이지에 각각 복사되어 있는 `SHOP_MAP`(제목 → 상품 id, 모달 구매 버튼) + `Shop/image/detail/` 상세 이미지. 품절은 `soldOut[색상]`에 사이즈 배열 — 전 색상 품절이면 카드에 SOLD OUT 덮개, 선택 색상이 전 사이즈 품절이면 모달의 장바구니·바로 구매 비활성(`updateBuyButtons`), 모달은 품절이 아닌 첫 색상을 기본 선택. `limitedUntil: "2026. 12. 25"`가 있으면 카드 이미지 상자 하단 중앙·모달 가격 아래에 한정 판매 종료 알약(앞에 점 없음). 카드 알약은 768px 이하에서 연도를 뺀 짧은 문구(`.limited-short`)로 바뀌고, 넘치면 말줄임표. **`limitedUntil`은 표시 전용** — `catalog.js`에는 없고 날짜가 지나도 판매가 자동으로 막히지 않는다. 종료일이 되면 두 파일의 `soldOut`을 전 사이즈로 채우거나 상품을 빼고 Worker를 재배포하고, 알약 문구(`limitedUntil`)도 함께 정리할 것. `musinsaNo`가 없으면 모달의 무신사 링크 숨김.
-- Worker 설정 : 비밀 아닌 값(`ALLOWED_ORIGINS`, `ADMIN_EMAIL`, `REPLY_TO`, `MAIL_FROM`, `SITE_URL`)은 `api/wrangler.toml` `[vars]`, 시크릿 이름 목록은 같은 파일 주석에 있음. D1 스키마는 `api/schema.sql`.
+- 계획·결정 이력: `doc/Shop_직접구매_토스페이먼츠_연동계획.md`, `doc/관리자페이지_구축계획.md`. 결제는 토스페이먼츠 결제위젯 v2, 승인은 Worker가 수행.
+- **상품의 원본은 D1 `products` 테이블 하나** (관리자 페이지에서 편집). 스토어 화면은 `GET /products`로 읽고, 서버의 주문 금액 계산(`catalog.js` `priceItems`)도 같은 테이블을 읽는다. **상품·가격·품절을 코드에서 고치지 말 것** — `Shop/products.js`는 목록을 받아 화면용 모양으로 바꾸는 로더일 뿐이다. 서버는 클라이언트가 보낸 금액을 무시한다.
+- Worker 모듈(`api/src/`) : `index.js`(라우팅 + 손님용 라우트) · `admin.js`(관리자 API) · `catalog.js`(상품 조회·금액 계산·상품 저장 검증) · `toss.js`(토스 호출·취소·상태 변환) · `notify.js`(Resend 메일, 솔라피 알림톡 — 키 없으면 로그만) · `util.js`(공용 도구·요청 제한).
+- 손님용 라우트 : `GET /products`(60초 캐시), `GET /img/:id`(올린 사진), `POST /orders`, `/payments/confirm`, `/webhooks/toss`, `GET /orders/lookup`, `POST /returns`, `GET /health`. 요청 제한 : IP당 10분에 주문 생성 20회·승인 시도 30회(429 `TOO_MANY_REQUESTS`), 주문 조회 5회 실패 → 10분 차단. 승인 실패는 주문을 `FAILED`로 닫지 않고 `READY`로 둔다(재시도 허용).
+- **관리자 페이지** : 배포 주소 `https://gof-shop-api.k-market-pages.workers.dev/admin/`. 화면은 `api/public/admin/`(wrangler `[assets]`), API는 `/admin/api/*`.
+  - 로그인 : 이메일 + 비밀번호(PBKDF2 해시, D1 `admins`) → HttpOnly·SameSite=Strict 세션 쿠키 12시간(`admin_sessions`, 토큰은 해시로 저장). 로그인 시도 IP당 10분 10회. 계정은 `npm run add-admin`으로만 만든다(시크릿 `ADMIN_TOKEN`·옛 `/admin/cancel`은 없앴다).
+  - 값을 바꾸는 요청은 같은 출처 + `X-GOF-Admin: 1` 헤더 필수, 관리자 API에는 CORS 허용 헤더를 붙이지 않는다. 바꾼 내용은 `admin_log`에 남는다.
+  - `api/public/_headers`의 CSP가 **인라인 스크립트·인라인 style 속성을 막는다** → 관리자 화면에는 `style="…"`·`onclick="…"`를 쓰지 말고 `admin.css` 클래스와 `addEventListener`를 쓸 것. 화면에 넣는 값은 모두 `esc()`.
+  - 기능 : 주문 목록(탭·검색·CSV)·상세(발송 처리 → 고객에게 메일·알림톡, 메모, 전액·부분 취소), 교환·반품(승인·거절·교환 완료·환불), 상품(추가·수정·삭제·사진 올리기·색상×사이즈 품절·한정 판매 종료일), 스토어 설정(안내 문구·메인 제품 칸·변경 기록).
+- 주문 상태 : `READY`(결제 전) → `PAID`(발송 대기) → `SHIPPED`(발송 완료) / `WAITING_DEPOSIT`(가상계좌 입금 대기) / `CANCELED` / `FAILED`. 부분 취소는 상태를 바꾸지 않고 `payment_json.cancels`에만 남는다. `SHIPPED`는 토스가 모르는 상태라 `statusFromToss(p, current)`가 유지한다.
+- 상품 규칙 : 품절은 색상별 사이즈 배열(`sold_out_json`) — 전 색상 품절이면 카드에 SOLD OUT 덮개, 선택 색상이 전 사이즈 품절이면 모달의 장바구니·바로 구매 비활성, 모달은 품절이 아닌 첫 색상을 기본 선택. **한정 판매 종료일(`limited_until`)은 그날까지 팔고, 지나면 서버가 `SALE_ENDED`로 주문을 거절**하고 화면은 "판매 종료"로 바뀐다(한국 시간 기준). 종료 전에는 카드 이미지 상자 하단 중앙·모달 가격 아래에 종료 알약(768px 이하에서는 연도를 뺀 `.limited-short`). 무신사 상품 번호가 없으면 모달의 무신사 링크 숨김. 숨김(`HIDDEN`) 상품은 스토어·메인 어디에도 안 나오고 주문도 안 된다.
+- 상품 사진 : 사이트에 있는 파일은 `Shop/image/…` 같은 사이트 기준 경로로, 관리자가 올린 사진은 D1 `images` 테이블에 저장되어 `/img/ID`로 서빙된다(R2는 계정에서 꺼져 있어 쓰지 않음. 화면에서 긴 변 1400px JPEG로 줄여 올리고 서버 한도 1.5MB). 설명은 일반 글(한 줄 = 한 항목)로 저장하고 `products.js`가 공통 문구·사이즈표와 합쳐 HTML로 만든다.
+- 메인 `index.html` 제품 칸은 설정의 `featured`대로 다시 그린다(HTML에 적힌 4칸은 상품 목록을 못 받았을 때의 기본값). 스토어 제목 아래 안내 문구(`#storeNotice`)도 설정값이고 비우면 사라진다.
+- D1 테이블 : `orders`·`returns`·`lookup_attempts`·`rate_limits`·`products`·`images`·`settings`·`admins`·`admin_sessions`·`admin_log`. 새 DB는 `schema.sql` + `seed-products.sql`(기본 상품 5개). **`schema.sql`을 바꾸면 `npm run db:remote` → `npm run deploy` 순서**, 기존 테이블에 열을 더할 때는 `migrate-*.sql`을 따로 만들어 한 번만 실행(`ALTER TABLE`은 재실행하면 오류).
+- Worker 설정 : 비밀 아닌 값(`ALLOWED_ORIGINS`, `ADMIN_EMAIL`, `REPLY_TO`, `MAIL_FROM`, `SITE_URL`)은 `api/wrangler.toml` `[vars]`, 시크릿 이름 목록은 같은 파일 주석에 있음(발송 안내 알림톡은 `KAKAO_TEMPLATE_SHIP`).
 - `Shop/config.js`: `API_BASE`는 localhost면 `http://localhost:8787`(wrangler dev), 아니면 배포된 `https://gof-shop-api.k-market-pages.workers.dev`. `TOSS_CLIENT_KEY`만 여기 둔다. **시크릿 키는 `api/.dev.vars`(git 미추적)·`wrangler secret`에만**.
-- 장바구니: `localStorage["gof_cart"]` = `[{id,color,size,qty}]`. 전 페이지가 `Shop/cart.js`를 로드해 상단 메뉴의 `.cart-badge`를 채움.
-- `products.js`의 설명 HTML은 옛 검정 테마용 인라인 색(`#fff`)과 밝은 선 사이즈표 이미지를 쓴다 → 모달 CSS에서 보정 중(`.buy-desc [style*="color"]`, 사이즈표는 어두운 판 위). 설명을 고칠 때 인라인 색을 빼면 보정 규칙도 필요 없어진다.
-- 로컬 실행·Worker 배포 명령은 위 "개발 환경" 블록 참고. 배포 후 시크릿은 `npx wrangler secret put TOSS_SECRET_KEY` 등으로 등록하고, 토스 개발자센터에 웹훅 `/webhooks/toss`(PAYMENT_STATUS_CHANGED)를 등록한다.
-- `.com` 사이트가 `Shop/Shop.html`, `Shop/Shop.html?p=essential-logo-tee`로 링크하므로 이 주소 체계를 바꾸지 말 것.
-- `Shop/Shop.html` 제목 아래 `.store-notice`(스토어 준비 중 → 무신사 유도)는 임시 문구. 스토어 정식 오픈 시 마크업·CSS 함께 제거.
+- `Shop/products.js` 사용법 : `GOF.ready.then(() => { … GOF_PRODUCTS … })`. 브라우저에 보관해 둔 목록(`localStorage["gof_products_v1"]`)으로 먼저 그리고, 새 목록이 오면 `gof:products` 이벤트가 난다. 금액이 중요한 주문서는 `GOF.fresh`(서버 응답)를 기다린다. `config.js` 다음, `cart.js` 앞에 로드.
+- 장바구니: `localStorage["gof_cart"]` = `[{id,color,size,qty}]`. 전 페이지가 `Shop/cart.js`를 로드해 상단 메뉴의 `.cart-badge`를 채움. 주문서는 스토어에서 내려간 상품을 장바구니에서 자동으로 뺀다.
+- 시크릿은 `npx wrangler secret put TOSS_SECRET_KEY` 등으로 등록하고, 토스 개발자센터에 웹훅 `/webhooks/toss`(PAYMENT_STATUS_CHANGED)를 등록한다.
+- `.com` 사이트가 `Shop/Shop.html`, `Shop/Shop.html?p=essential-logo-tee`로 링크하므로 이 주소 체계와 기존 상품 id를 바꾸지 말 것(관리자 화면도 id 수정은 막아 두었다).
 
 ## 주요 패턴
 
 **제품 이미지 파일명:** `NewTrending/image/{new|limit|up}/{type}-{num}-{face}[-{variant}].png`
 - `new-01-f.png` (앞면), `new-01-b.png` (뒷면)
 - FACE: `f` / `b`, VARIANT: `w` (화이트), `m1`–`m5` (모바일 크롭)
-- 제품 사진은 흰 배경으로 맞춘다 (`up/up-0{1,2}-{f,b}.jpg`는 투명 PNG 원본을 흰 배경 1000×1000으로 내보낸 것). 원본 위치·배경 제거 방법·실패 사례는 `doc/개발일지.md` 상단 "제품 사진 넣는 법" 참고 — 결과를 캡처로 보여 주고 확인받은 뒤 반영.
+- 제품 사진은 흰 배경으로 맞춘다 (`up/up-0{1,2}-{f,b}.jpg`는 투명 PNG 원본을 흰 배경 1000×1000으로 내보낸 것). 원본 위치·배경 제거 방법·실패 사례는 `doc/개발일지.md` 상단 "제품 사진 넣는 법" 참고 — 결과를 캡처로 보여 주고 확인받은 뒤 반영. 스토어 상품 사진은 관리자 페이지에서 올릴 수도 있다.
 - 사이즈표: `NewTrending/image/size-sp.png`, `size-youth.png` — 투명 바탕에 밝은 선이라 어두운 판 위에 올려야 보임.
 
 **룩북 이미지:** `look book/image/{모델명}/{n}.jpg` 폴더 단위. 폴더명은 ASCII만 사용 (과거 한글·콜론 포함 폴더명이 GitHub Pages에서 깨져 변경한 이력 있음).
@@ -166,12 +178,12 @@ api/                                    # Cloudflare Worker + D1 (결제 승인�
 - **콜론은 앞뒤 모두 띄어쓴다**: `시행일 : 2026-10-01`, `주문번호 : GOF-…`. 화면 문구, 약관·방침, 알림 메일·알림톡 본문 등 사용자에게 보이는 모든 텍스트에 적용. CSS·JS 코드와 URL은 제외.
 - 사업자 정보(상호·대표·주소·전화·사업자등록번호·통신판매업신고·책임자·시행일)는 `Shop/config.js`의 `GOF_BUSINESS` 한 곳에서만 관리. 페이지에는 `<span data-biz="키">`로 참조.
 - 코드 주석에는 요청 출처·날짜("사용자 요청으로" 등)를 적지 않는다. 그런 이력은 `doc/개발일지.md`에만.
-- 배송·교환 정책 문구는 여러 곳에 있다 : `index.html` FAQ, `Shop/Shop.html` 모달의 "배송 · 교환/반품 안내", `Shop/checkout.html` 동의 문구, `Shop/return.html`, `Shop/success.html`. 정책이 바뀌면 전부 함께 고칠 것.
+- 배송·교환 정책 문구는 여러 곳에 있다 : `index.html` FAQ, `Shop/Shop.html` 모달의 "배송 · 교환/반품 안내", `Shop/checkout.html` 동의 문구, `Shop/return.html`, `Shop/success.html`, `api/src/notify.js`(주문·발송·반품 메일). 정책이 바뀌면 전부 함께 고칠 것.
 
 ## 참고 사항
 
 - **한글 파일명·경로는 NFD(자모 분해)로 저장됨** — 도구로 한글 문자열을 검색/치환하면 NFC와 매칭 실패할 수 있으니 라인 번호 기반 편집이나 python 스크립트로 우회. `grep`도 한글 패턴은 실패할 수 있음.
 - iCloud 폴더라 `git status`·`git grep` 같은 전체 탐색 명령이 느리거나 멈출 수 있다. 파일을 지정해서 실행.
 - 모든 콘텐츠(제품, 룩북, 텍스트)는 하드코딩. CMS나 데이터 레이어 없음.
-- Shop 결제·반품 정책: 배송비 무료, 단순 변심 교환·반품 왕복 6,000원 고객 부담(`RETURN_SHIPPING_FEE`), 무신사와 재고 공유(품절은 `soldOut` 수동).
+- Shop 결제·반품 정책: 배송비 무료, 단순 변심 교환·반품 왕복 6,000원 고객 부담(`RETURN_SHIPPING_FEE`), 무신사와 재고 공유(수량 관리 없이 관리자 페이지에서 품절만 수동 전환).
 - 디자인 소스(`.psd` 등)는 일부 저장소에 포함되어 있으나 HTML에서 참조하지 않음.

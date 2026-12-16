@@ -148,6 +148,12 @@
     const summary = document.getElementById('summary');
 
     function renderCart() {
+      // 스토어에서 내려간 상품(삭제·숨김)은 장바구니에서 뺀다. 상품 목록을 못 받았을 때는 건드리지 않는다.
+      if (GOF_PRODUCTS.length) {
+        const gone = Cart.get().filter(it => !GOF.findProduct(it.id));
+        gone.forEach(it => Cart.remove(it.id, it.color, it.size));
+        if (gone.length) showError('판매가 끝난 상품을 장바구니에서 뺐습니다.');
+      }
       const t = Cart.total();
       document.getElementById('sumSubtotal').textContent = GOF.won(t.subtotal);
       document.getElementById('sumGrand').textContent = GOF.won(t.grand);
@@ -159,26 +165,33 @@
       }
       formArea.style.display = '';
       summary.style.display = '';
-      const rows = t.items.map(it => {
+      const rows = t.items.map((it, i) => {
         const img = it.product ? GOF.imagesOf(it.product, it.color).slice(-2)[0] : '';
         return `<tr>
-          <td style="width:64px"><img src="${img}" alt=""></td>
-          <td><div class="name">${it.name}</div><div class="opt">${it.color} / ${it.size}</div></td>
+          <td style="width:64px"><img src="${esc(img)}" alt=""></td>
+          <td><div class="name">${esc(it.name)}</div><div class="opt">${esc(it.color)} / ${esc(it.size)}</div></td>
           <td style="width:100px">
             <div class="qty">
-              <button type="button" onclick="setQty('${it.id}','${it.color}','${it.size}',${it.qty - 1})">−</button>
+              <button type="button" data-line="${i}" data-qty="${it.qty - 1}">−</button>
               <span>${it.qty}</span>
-              <button type="button" onclick="setQty('${it.id}','${it.color}','${it.size}',${it.qty + 1})">+</button>
+              <button type="button" data-line="${i}" data-qty="${it.qty + 1}">+</button>
             </div>
           </td>
           <td style="width:90px; text-align:right">${GOF.won(it.lineTotal)}</td>
-          <td style="width:30px; text-align:right"><button class="remove" title="삭제" onclick="setQty('${it.id}','${it.color}','${it.size}',0)">✕</button></td>
+          <td style="width:30px; text-align:right"><button class="remove" title="삭제" data-line="${i}" data-qty="0">✕</button></td>
         </tr>`;
       }).join('');
       cartArea.innerHTML = `<table class="cart-table"><tbody>${rows}</tbody></table>`;
       return t;
     }
-    function setQty(id, color, size, qty) { Cart.setQty(id, color, size, qty); }
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // 수량 ± · 삭제 버튼 : 몇 번째 줄인지만 버튼에 적어 두고, 실제 값은 장바구니에서 읽는다
+    cartArea.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-line]');
+      if (!b) return;
+      const it = Cart.get()[Number(b.dataset.line)];
+      if (it) Cart.setQty(it.id, it.color, it.size, Number(b.dataset.qty));
+    });
     document.addEventListener('gof:cart-changed', async () => {
       const t = renderCart();
       if (widgets && t.grand > 0) await widgets.setAmount({ currency: 'KRW', value: t.grand });
@@ -228,7 +241,8 @@
         showError('결제창을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
       }
     }
-    initWidget();
+    // 금액은 서버에서 방금 받은 상품 목록으로 계산한다 (받지 못하면 보관해 둔 목록으로)
+    GOF.fresh.then(initWidget);
 
     function readForms() {
       const v = id => document.getElementById(id).value.trim();
@@ -293,6 +307,9 @@
       return ({
         SOLD_OUT: '품절된 옵션이 포함되어 있습니다. 장바구니를 확인해 주세요.',
         UNKNOWN_PRODUCT: '판매 중이 아닌 상품이 포함되어 있습니다.',
+        SALE_ENDED: '판매가 종료된 한정판 상품이 포함되어 있습니다. 장바구니를 확인해 주세요.',
+        UNKNOWN_COLOR: '판매하지 않는 색상이 포함되어 있습니다. 장바구니를 확인해 주세요.',
+        UNKNOWN_SIZE: '판매하지 않는 사이즈가 포함되어 있습니다. 장바구니를 확인해 주세요.',
         BAD_QTY: '수량은 1~10개까지 가능합니다.',
         EMPTY_CART: '장바구니가 비어 있습니다.',
         BAD_BUYER: '주문자 정보를 확인해 주세요.',

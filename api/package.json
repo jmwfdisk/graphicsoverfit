@@ -5,8 +5,9 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "db:local": "wrangler d1 execute gof-shop --local --file=schema.sql",
-    "db:remote": "wrangler d1 execute gof-shop --remote --file=schema.sql"
+    "db:local": "wrangler d1 execute gof-shop --local --file=schema.sql && wrangler d1 execute gof-shop --local --file=seed-products.sql",
+    "db:remote": "wrangler d1 execute gof-shop --remote --file=schema.sql",
+    "add-admin": "node scripts/add-admin.mjs"
   },
   "devDependencies": {
     "wrangler": "^4"
