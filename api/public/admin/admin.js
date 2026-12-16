@@ -8,7 +8,7 @@
   const view = document.getElementById("view");
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const won = (n) => "₩" + new Intl.NumberFormat("ko-KR").format(n || 0);
+  const won = (n) => "₩\u00a0" + new Intl.NumberFormat("ko-KR").format(n || 0);
   let me = null;        // { email, name, siteUrl, carriers, returnShippingFee }
 
   // ---------- 공통 ----------
@@ -165,7 +165,7 @@
     const s = sum || {};
     view.innerHTML = `
       <div class="head">
-        <div><span class="label">01 / Orders</span><h1>주문</h1></div>
+        <div><span class="label">01 / Orders</span><h1>주문관리</h1></div>
         <div class="head-actions"><a class="pill sm" href="${API}/orders.csv?tab=${orderState.tab}">엑셀(CSV)로 내려받기</a></div>
       </div>
       <div class="todo">
@@ -382,7 +382,7 @@
     const tabs = [["all", "전체"], ["active", "판매 중"], ["soldout", "품절 · 종료"], ["hidden", "숨김"]];
     view.innerHTML = `
       <div class="head">
-        <div><span class="label">02 / Products</span><h1>상품</h1></div>
+        <div><span class="label">02 / Products</span><h1>상품관리</h1></div>
         <div class="head-actions"><a class="pill solid" href="#product/new">+ 상품 추가</a></div>
       </div>
       <div class="bar"><div class="tabs">${tabs.map(([k, t]) => `<button class="tab ${k === productTab ? "on" : ""}" data-ptab="${k}">${t} <span>${n(k)}</span></button>`).join("")}</div></div>
@@ -484,10 +484,33 @@
   }
 
   const LANGS = [["ko", "한국어"], ["en", "English"], ["ja", "日本語"], ["zh", "中文"]];
+  // 상세 이미지 줄 : 보기 · + · 수정 · 삭제 버튼은 늘 보이고, 사진이 없으면 + 만 눌린다
   function renderDetail() {
-    return LANGS.map(([l, t]) => `<div class="detail-row"><span>${t}</span><span class="path">${ed.detail[l] ? esc(ed.detail[l]) : "없음"}</span>
-      <button type="button" class="pill sm" data-dadd="${l}">${ed.detail[l] ? "바꾸기" : "올리기"}</button>
-      ${ed.detail[l] ? `<button type="button" class="pill sm danger" data-ddel="${l}">빼기</button>` : "<span></span>"}</div>`).join("");
+    return LANGS.map(([l, t]) => {
+      const has = !!ed.detail[l], off = (on) => (on ? "" : " disabled");
+      return `<div class="detail-row"><span>${t}</span><span class="path">${has ? esc(ed.detail[l]) : "없음"}</span>
+      <span class="sq-group">
+        <button type="button" class="sq" data-dview="${l}"${off(has)}>보기</button>
+        <button type="button" class="sq plus" data-dadd="${l}" aria-label="${t} 상세 이미지 올리기" title="올리기"${off(!has)}>+</button>
+        <button type="button" class="sq" data-dadd="${l}"${off(has)}>수정</button>
+        <button type="button" class="sq danger" data-ddel="${l}"${off(has)}>삭제</button>
+      </span></div>`;
+    }).join("");
+  }
+
+  // 사진 크게 보기 (긴 상세 이미지는 안에서 스크롤)
+  function showImage(src, title) {
+    const box = document.createElement("div");
+    box.className = "viewer";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", title);
+    box.innerHTML = `<div class="viewer-bar"><span>${esc(title)}</span><button type="button" class="sq">닫기</button></div><div class="viewer-body"><img src="${esc(src)}" alt=""></div>`;
+    const close = () => { box.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    box.addEventListener("click", (e) => { if (!e.target.closest("img")) close(); });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(box);
+    box.querySelector("button").focus();
   }
 
   function renderProduct() {
@@ -592,6 +615,7 @@
       if (act === "del") { imgs.splice(i, 1); if (ed.cardFront === src) ed.cardFront = ""; if (ed.cardBack === src) ed.cardBack = ""; }
       redraw("colors");
     } else if (b.dataset.add !== undefined) { pickTarget = { color: Number(b.dataset.add) }; $("filePick").multiple = true; $("filePick").click(); }
+    else if (b.dataset.dview) { showImage(imgUrl(ed.detail[b.dataset.dview]), "상세 이미지 · " + LANGS.find(([l]) => l === b.dataset.dview)[1]); }
     else if (b.dataset.dadd) { pickTarget = { detail: b.dataset.dadd }; $("filePick").multiple = false; $("filePick").click(); }
     else if (b.dataset.ddel) { delete ed.detail[b.dataset.ddel]; redraw("detail"); }
     else if (b.dataset.cdel !== undefined) {
