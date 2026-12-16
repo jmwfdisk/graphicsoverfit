@@ -257,6 +257,9 @@ a.log-card:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
 .footer-legal a { text-decoration: underline; text-underline-offset: 3px; }
 .footer-legal .ph { color: var(--orange); font-weight: bold; }
 .footer-bottom { display: flex; justify-content: space-between; gap: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+/* 관리자 페이지 입구 — 눈에 띄지 않게 작고 흐리게 */
+.footer-admin { margin-left: 10px; color: var(--soft); font-size: 10px; text-decoration: none; }
+.footer-admin:hover, .footer-admin:focus-visible { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 1000px) {

@@ -138,7 +138,7 @@ api/public/admin/                       # 관리자 화면 (Worker가 /admin/ �
 - **상품의 원본은 D1 `products` 테이블 하나** (관리자 페이지에서 편집). 스토어 화면은 `GET /products`로 읽고, 서버의 주문 금액 계산(`catalog.js` `priceItems`)도 같은 테이블을 읽는다. **상품·가격·품절을 코드에서 고치지 말 것** — `Shop/products.js`는 목록을 받아 화면용 모양으로 바꾸는 로더일 뿐이다. 서버는 클라이언트가 보낸 금액을 무시한다.
 - Worker 모듈(`api/src/`) : `index.js`(라우팅 + 손님용 라우트) · `admin.js`(관리자 API) · `catalog.js`(상품 조회·금액 계산·상품 저장 검증) · `toss.js`(토스 호출·취소·상태 변환) · `notify.js`(Resend 메일, 솔라피 알림톡 — 키 없으면 로그만) · `util.js`(공용 도구·요청 제한).
 - 손님용 라우트 : `GET /products`(60초 캐시), `GET /img/:id`(올린 사진), `POST /orders`, `/payments/confirm`, `/webhooks/toss`, `GET /orders/lookup`, `POST /returns`, `GET /health`. 요청 제한 : IP당 10분에 주문 생성 20회·승인 시도 30회(429 `TOO_MANY_REQUESTS`), 주문 조회 5회 실패 → 10분 차단. 승인 실패는 주문을 `FAILED`로 닫지 않고 `READY`로 둔다(재시도 허용).
-- **관리자 페이지** : 배포 주소 `https://gof-shop-api.k-market-pages.workers.dev/admin/`. 화면은 `api/public/admin/`(wrangler `[assets]`), API는 `/admin/api/*`.
+- **관리자 페이지** : 배포 주소 `https://gof-shop-api.k-market-pages.workers.dev/admin/`. 짧은 주소 `graphicsoverfit.co.kr/admin`(루트 `admin/index.html`이 그리로 넘김). 푸터 © 줄에 작은 `Admin` 링크(`.footer-admin`, `assets/site.js`)가 이 짧은 주소로 간다. 화면은 `api/public/admin/`(wrangler `[assets]`), API는 `/admin/api/*`.
   - 로그인 : 이메일 + 비밀번호(PBKDF2 해시, D1 `admins`) → HttpOnly·SameSite=Strict 세션 쿠키 12시간(`admin_sessions`, 토큰은 해시로 저장). 로그인 시도 IP당 10분 10회. 계정은 `npm run add-admin`으로만 만든다(시크릿 `ADMIN_TOKEN`·옛 `/admin/cancel`은 없앴다).
   - 값을 바꾸는 요청은 같은 출처 + `X-GOF-Admin: 1` 헤더 필수, 관리자 API에는 CORS 허용 헤더를 붙이지 않는다. 바꾼 내용은 `admin_log`에 남는다.
   - `api/public/_headers`의 CSP가 **인라인 스크립트·인라인 style 속성을 막는다** → 관리자 화면에는 `style="…"`·`onclick="…"`를 쓰지 말고 `admin.css` 클래스와 `addEventListener`를 쓸 것. 화면에 넣는 값은 모두 `esc()`.

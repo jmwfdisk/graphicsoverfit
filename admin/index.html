@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GOF Admin</title>
+  <!-- 짧은 주소 : graphicsoverfit.co.kr/admin → 관리자 페이지(Worker). 로컬에서는 wrangler dev 로 보낸다. -->
+  <script>
+    location.replace(["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+      ? "http://localhost:8787/admin/"
+      : "https://gof-shop-api.k-market-pages.workers.dev/admin/");
+  </script>
+  <noscript><meta http-equiv="refresh" content="0; url=https://gof-shop-api.k-market-pages.workers.dev/admin/" /></noscript>
+</head>
+<body>
+  <p><a href="https://gof-shop-api.k-market-pages.workers.dev/admin/">관리자 페이지로 이동</a></p>
+</body>
+</html>

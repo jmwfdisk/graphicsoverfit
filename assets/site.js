@@ -72,7 +72,7 @@
     </div>
   </div>
   <div class="footer-legal" data-legal-footer="${url("Shop/")}"></div>
-  <div class="footer-bottom label"><span>© ${new Date().getFullYear()} Graphics Overfit</span><span>Wear your graphics.</span></div>
+  <div class="footer-bottom label"><span>© ${new Date().getFullYear()} Graphics Overfit <a class="footer-admin" href="${url("admin/")}" rel="nofollow">Admin</a></span><span>Wear your graphics.</span></div>
 </footer>`;
   }
 
