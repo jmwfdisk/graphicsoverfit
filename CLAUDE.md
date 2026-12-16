@@ -23,6 +23,8 @@ cd api && npm run db:remote       # 배포 D1에 schema.sql 적용 (CREATE TABLE
 curl https://gof-shop-api.k-market-pages.workers.dev/health   # 배포 Worker 생존 확인
 ```
 
+`npm run dev`(wrangler dev)는 Claude 실행 환경에서 출력 없이 멈춘 이력이 있다 — 로컬 결제·주문 시험이 필요하면 사용자에게 터미널에서 직접 띄워 달라고 할 것.
+
 브라우저 주소는 `localhost`로 접속할 것 — 사용자 맥의 `127.0.0.1:8080`에는 .com 사이트 서버가 따로 떠 있어 다른 사이트가 나온다. Worker CORS는 `localhost`·`127.0.0.1`의 모든 포트를 허용하므로 8090에서도 API 호출 가능.
 
 빌드, 린트, 테스트 명령어는 존재하지 않습니다. 인라인 JS 문법 검증은 `<script>` 블록을 추출해 `node --check`로, 공용 스크립트는 `node --check assets/site.js`로 확인.
@@ -132,7 +134,7 @@ api/                                    # Cloudflare Worker + D1 (결제 승인�
 
 - 계획·결정 이력: `doc/Shop_직접구매_토스페이먼츠_연동계획.md`. 결제는 토스페이먼츠 결제위젯 v2, 승인은 Worker(`api/src/index.js`)가 수행.
 - API 라우트 : `POST /orders`, `/payments/confirm`, `/webhooks/toss`, `GET /orders/lookup`, `POST /returns`, `/admin/cancel`(Bearer `ADMIN_TOKEN`), `GET /health`. D1 테이블 `orders`·`returns`·`lookup_attempts`(조회 5회 실패 → 10분 차단). 알림은 `api/src/notify.js`(Resend 메일, 솔라피 알림톡 — 키 없으면 로그만).
-- **가격·품절은 두 곳 동시 수정 후 Worker 재배포**: `Shop/products.js`(표시용) ↔ `api/src/catalog.js`(서버 신뢰 원본, `cd api && npx wrangler deploy`). 서버는 클라이언트가 보낸 금액을 무시하고 카탈로그로 재계산. 메인 `index.html`의 제품 4칸에도 가격이 하드코딩되어 있으니 함께 수정. **새 상품 추가 체크리스트** : `products.js` + `catalog.js` + Worker 재배포 + `index.html` 제품 칸 + `NewTrending/*.html` 3개 페이지에 각각 복사되어 있는 `SHOP_MAP`(제목 → 상품 id, 모달 구매 버튼) + `Shop/image/detail/` 상세 이미지. 품절은 `soldOut[색상]`에 사이즈 배열 — 전 색상 품절이면 카드에 SOLD OUT 덮개, 선택 색상이 전 사이즈 품절이면 모달의 장바구니·바로 구매 비활성(`updateBuyButtons`), 모달은 품절이 아닌 첫 색상을 기본 선택. `limitedUntil: "2026. 12. 25"`가 있으면 카드 이미지 상자 하단 중앙·모달 가격 아래에 한정 판매 종료 알약(앞에 점 없음). 카드 알약은 768px 이하에서 연도를 뺀 짧은 문구(`.limited-short`)로 바뀌고, 넘치면 말줄임표. `musinsaNo`가 없으면 모달의 무신사 링크 숨김.
+- **가격·품절은 두 곳 동시 수정 후 Worker 재배포**: `Shop/products.js`(표시용) ↔ `api/src/catalog.js`(서버 신뢰 원본, `cd api && npx wrangler deploy`). 서버는 클라이언트가 보낸 금액을 무시하고 카탈로그로 재계산. 메인 `index.html`의 제품 4칸에도 가격이 하드코딩되어 있으니 함께 수정. **새 상품 추가 체크리스트** : `products.js` + `catalog.js` + Worker 재배포 + `index.html` 제품 칸 + `NewTrending/*.html` 3개 페이지에 각각 복사되어 있는 `SHOP_MAP`(제목 → 상품 id, 모달 구매 버튼) + `Shop/image/detail/` 상세 이미지. 품절은 `soldOut[색상]`에 사이즈 배열 — 전 색상 품절이면 카드에 SOLD OUT 덮개, 선택 색상이 전 사이즈 품절이면 모달의 장바구니·바로 구매 비활성(`updateBuyButtons`), 모달은 품절이 아닌 첫 색상을 기본 선택. `limitedUntil: "2026. 12. 25"`가 있으면 카드 이미지 상자 하단 중앙·모달 가격 아래에 한정 판매 종료 알약(앞에 점 없음). 카드 알약은 768px 이하에서 연도를 뺀 짧은 문구(`.limited-short`)로 바뀌고, 넘치면 말줄임표. **`limitedUntil`은 표시 전용** — `catalog.js`에는 없고 날짜가 지나도 판매가 자동으로 막히지 않는다. 종료일이 되면 두 파일의 `soldOut`을 전 사이즈로 채우거나 상품을 빼고 Worker를 재배포하고, 알약 문구(`limitedUntil`)도 함께 정리할 것. `musinsaNo`가 없으면 모달의 무신사 링크 숨김.
 - Worker 설정 : 비밀 아닌 값(`ALLOWED_ORIGINS`, `ADMIN_EMAIL`, `REPLY_TO`, `MAIL_FROM`, `SITE_URL`)은 `api/wrangler.toml` `[vars]`, 시크릿 이름 목록은 같은 파일 주석에 있음. D1 스키마는 `api/schema.sql`.
 - `Shop/config.js`: `API_BASE`는 localhost면 `http://localhost:8787`(wrangler dev), 아니면 배포된 `https://gof-shop-api.k-market-pages.workers.dev`. `TOSS_CLIENT_KEY`만 여기 둔다. **시크릿 키는 `api/.dev.vars`(git 미추적)·`wrangler secret`에만**.
 - 장바구니: `localStorage["gof_cart"]` = `[{id,color,size,qty}]`. 전 페이지가 `Shop/cart.js`를 로드해 상단 메뉴의 `.cart-badge`를 채움.
@@ -146,7 +148,7 @@ api/                                    # Cloudflare Worker + D1 (결제 승인�
 **제품 이미지 파일명:** `NewTrending/image/{new|limit|up}/{type}-{num}-{face}[-{variant}].png`
 - `new-01-f.png` (앞면), `new-01-b.png` (뒷면)
 - FACE: `f` / `b`, VARIANT: `w` (화이트), `m1`–`m5` (모바일 크롭)
-- 제품 사진은 흰 배경으로 맞춘다 (`up/up-0{1,2}-{f,b}.jpg`는 투명 PNG 원본을 흰 배경 1000×1000으로 내보낸 것).
+- 제품 사진은 흰 배경으로 맞춘다 (`up/up-0{1,2}-{f,b}.jpg`는 투명 PNG 원본을 흰 배경 1000×1000으로 내보낸 것). 원본 위치·배경 제거 방법·실패 사례는 `doc/개발일지.md` 상단 "제품 사진 넣는 법" 참고 — 결과를 캡처로 보여 주고 확인받은 뒤 반영.
 - 사이즈표: `NewTrending/image/size-sp.png`, `size-youth.png` — 투명 바탕에 밝은 선이라 어두운 판 위에 올려야 보임.
 
 **룩북 이미지:** `look book/image/{모델명}/{n}.jpg` 폴더 단위. 폴더명은 ASCII만 사용 (과거 한글·콜론 포함 폴더명이 GitHub Pages에서 깨져 변경한 이력 있음).
