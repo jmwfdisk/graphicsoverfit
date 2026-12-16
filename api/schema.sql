@@ -41,3 +41,10 @@ CREATE TABLE IF NOT EXISTS lookup_attempts (
   blocked_until TEXT,
   updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- 요청 제한 카운터 (key = 용도:IP, 10분 고정 창)
+CREATE TABLE IF NOT EXISTS rate_limits (
+  key           TEXT PRIMARY KEY,
+  count         INTEGER NOT NULL DEFAULT 0,
+  window_start  TEXT NOT NULL
+);

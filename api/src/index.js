@@ -15,6 +15,9 @@ const TOSS_API = "https://api.tosspayments.com/v1";
 const RETURN_WINDOW_DAYS = 14; // 폼 허용 기간 (승인일 기준). 실제 7일 규정은 관리자가 수령일로 판단
 const LOOKUP_MAX_FAILS = 5;
 const LOOKUP_BLOCK_MIN = 10;
+const RATE_WINDOW_MIN = 10;
+const ORDERS_PER_WINDOW = 20;   // IP당 주문 생성
+const CONFIRMS_PER_WINDOW = 30; // IP당 결제 승인 시도
 
 export default {
   async fetch(request, env, ctx) {
@@ -41,7 +44,7 @@ export default {
       return res;
     } catch (e) {
       console.log("[api] unhandled", e && e.stack || e);
-      const res = json({ error: "INTERNAL", message: String(e && e.message || e) }, 500);
+      const res = json({ error: "INTERNAL" }, 500);
       for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
       return res;
     }
@@ -73,6 +76,30 @@ async function readJson(request) {
 }
 
 function nowIso() { return new Date().toISOString(); }
+
+function clientIp(request) {
+  return request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "local";
+}
+
+// 고정 창 요청 제한 (IP + 용도별). 한 문장으로 증가·초기화하므로 동시 요청에도 셈이 맞는다.
+// 제한 테이블에 문제가 생겨도 주문·결제는 막지 않는다.
+async function rateLimited(env, scope, ip, max) {
+  try {
+    const now = Date.now();
+    const cutoff = new Date(now - RATE_WINDOW_MIN * 60000).toISOString();
+    const row = await env.DB.prepare(
+      `INSERT INTO rate_limits (key, count, window_start) VALUES (?, 1, ?)
+       ON CONFLICT(key) DO UPDATE SET
+         count = CASE WHEN window_start < ? THEN 1 ELSE count + 1 END,
+         window_start = CASE WHEN window_start < ? THEN excluded.window_start ELSE window_start END
+       RETURNING count`
+    ).bind(`${scope}:${ip}`, new Date(now).toISOString(), cutoff, cutoff).first();
+    return !!row && row.count > max;
+  } catch (e) {
+    console.log("[rate] skipped", e && e.message || e);
+    return false;
+  }
+}
 
 function randomCode(len) {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -127,6 +154,7 @@ function statusFromToss(p) {
 // ---------- POST /orders ----------
 
 async function createOrder(request, env) {
+  if (await rateLimited(env, "orders", clientIp(request), ORDERS_PER_WINDOW)) return json({ error: "TOO_MANY_REQUESTS" }, 429);
   const body = await readJson(request);
   if (!body) return json({ error: "BAD_JSON" }, 400);
   if (!validBuyer(body.buyer)) return json({ error: "BAD_BUYER" }, 400);
@@ -156,6 +184,7 @@ async function createOrder(request, env) {
 // ---------- POST /payments/confirm ----------
 
 async function confirmPayment(request, env, ctx) {
+  if (await rateLimited(env, "confirm", clientIp(request), CONFIRMS_PER_WINDOW)) return json({ error: "TOO_MANY_REQUESTS" }, 429);
   const body = await readJson(request);
   if (!body || typeof body.paymentKey !== "string" || typeof body.orderId !== "string") return json({ error: "BAD_REQUEST" }, 400);
   const amount = Number(body.amount);
@@ -178,8 +207,11 @@ async function confirmPayment(request, env, ctx) {
 
   const t = await tossFetch(env, "/payments/confirm", { paymentKey: body.paymentKey, orderId: body.orderId, amount });
   if (!t.ok) {
-    await env.DB.prepare(`UPDATE orders SET status = 'FAILED', payment_json = ?, updated_at = ? WHERE order_id = ? AND status = 'READY'`)
-      .bind(JSON.stringify(t.data), nowIso(), order.order_id).run();
+    // 승인 실패로 주문을 닫지 않는다 — 주문번호만 아는 제3자가 가짜 paymentKey로 남의 주문을 막을 수 없게 하고, 일시 오류 뒤 재시도도 허용.
+    // 같은 주문의 다른 요청이 그 사이 승인을 끝냈으면 그 결과를 돌려준다.
+    const latest = await env.DB.prepare(`SELECT * FROM orders WHERE order_id = ?`).bind(order.order_id).first();
+    if (latest && (latest.status === "PAID" || latest.status === "WAITING_DEPOSIT")) return json(orderSummary(latest));
+    console.log("[confirm] toss failed", order.order_id, t.status, t.data && t.data.code);
     return json({ error: t.data.code || "TOSS_CONFIRM_FAILED", message: t.data.message || "" }, 402);
   }
 
@@ -253,10 +285,6 @@ async function tossWebhook(request, env) {
 }
 
 // ---------- GET /orders/lookup ----------
-
-function clientIp(request) {
-  return request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "local";
-}
 
 async function checkLookupBlock(env, ip) {
   const row = await env.DB.prepare(`SELECT * FROM lookup_attempts WHERE ip = ?`).bind(ip).first();
