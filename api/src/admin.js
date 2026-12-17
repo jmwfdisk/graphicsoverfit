@@ -5,7 +5,7 @@
 import { json, readJson, nowIso, digits, clientIp, kstDate, randomCode, rateLimited } from "./util.js";
 import { loadProducts, loadProduct, loadSettings, validateProduct, RETURN_SHIPPING_FEE } from "./catalog.js";
 import { cancelOrder, canceledAmount } from "./toss.js";
-import { notifyShipped } from "./notify.js";
+import { notifyShipped, notifyCanceled } from "./notify.js";
 
 const COOKIE = "gof_admin";
 const SESSION_HOURS = 12;
@@ -269,7 +269,16 @@ async function cancel(env, me, order, body) {
   const r = await cancelOrder(env, order, { amount: body.amount, reason: body.reason, refundAccount: body.refundAccount });
   await log(env, me.email, r.ok ? "order.cancel" : "order.cancel.failed", order.order_id, { amount: body.amount ?? "ALL", reason: body.reason || "", result: r.ok ? r.status : r.error });
   if (!r.ok) return out({ error: r.error, message: r.message || "" }, r.http);
+  await tellCanceled(env, order, r);
   return out(r);
+}
+
+// 취소·환불이 끝나면 고객에게 알린다 (메일이 실패해도 취소 결과는 그대로 돌려준다)
+async function tellCanceled(env, order, r, returnId) {
+  try {
+    const amount = r.canceledAmount - canceledAmount(order.payment_json);
+    if (amount > 0) await notifyCanceled(env, order, parse(order.items_json, []), parse(order.buyer_json, {}), { amount, totalCanceled: r.canceledAmount, returnId });
+  } catch (e) { console.log("[notify] 취소 안내 실패", e); }
 }
 
 function csvCell(v) {
@@ -337,6 +346,7 @@ async function returnRefund(env, me, id, body) {
   await log(env, me.email, r.ok ? "return.refund" : "return.refund.failed", id, { amount: body.amount, result: r.ok ? r.status : r.error });
   if (!r.ok) return out({ error: r.error, message: r.message || "" }, r.http);
   await env.DB.prepare(`UPDATE returns SET status = 'REFUNDED', updated_at = ? WHERE return_id = ?`).bind(nowIso(), id).run();
+  await tellCanceled(env, order, r, id);
   return out(r);
 }
 

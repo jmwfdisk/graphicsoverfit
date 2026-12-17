@@ -121,6 +121,30 @@ ${itemLines(items)}
   results.forEach((r) => { if (r.status === "rejected") console.log("[notify] 오류", r.reason); });
 }
 
+// 취소·환불 안내 — 고객에게 메일, 관리자에게 기록용 메일. amount 는 이번에 취소한 금액, totalCanceled 는 누적.
+export async function notifyCanceled(env, order, items, buyer, { amount, totalCanceled, returnId }) {
+  const full = totalCanceled >= order.amount;
+  const kind = returnId ? "반품 환불" : full ? "주문 취소" : "부분 취소";
+  const text = `${buyer.name}님, ${returnId ? "반품하신 상품의 환불을" : full ? "주문 취소를" : "주문 일부의 취소를"} 처리했습니다.
+
+주문번호 : ${order.order_id}${returnId ? `\n접수번호 : ${returnId}` : ""}
+${itemLines(items)}
+
+결제 금액 : ${won(order.amount)}
+이번 ${returnId ? "환불" : "취소"} 금액 : ${won(amount)}${full ? "" : `\n남은 결제 금액 : ${won(order.amount - totalCanceled)}`}
+결제 수단 : ${order.method || "-"}
+
+카드 결제는 카드사 사정에 따라 취소 반영까지 3~7영업일이 걸릴 수 있습니다. 계좌로 환불받는 경우 영업일 기준 1~3일 안에 입금됩니다.
+
+문의 : ${env.REPLY_TO}
+`;
+  const results = await Promise.allSettled([
+    sendEmail(env, { to: buyer.email, subject: `[그래픽스오버핏] ${kind} 안내 (${order.order_id})`, text }),
+    sendEmail(env, { to: env.ADMIN_EMAIL, subject: `[GOF ${kind}] ${order.order_id} ${won(amount)}`, text: `${kind} 처리됨.\n\n주문번호 : ${order.order_id}\n금액 : ${won(amount)} (누적 ${won(totalCanceled)} / 결제 ${won(order.amount)})\n주문자 : ${buyer.name} / ${buyer.phone} / ${buyer.email}\n` }),
+  ]);
+  results.forEach((r) => { if (r.status === "rejected") console.log("[notify] 오류", r.reason); });
+}
+
 export async function notifyReturnReceived(env, ret, order, buyer) {
   const items = JSON.parse(ret.items_json);
   const subject = `[GOF 반품접수] ${ret.return_id} (${ret.type}/${ret.reason}) 주문 ${order.order_id}`;
