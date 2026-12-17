@@ -15,6 +15,7 @@ export function rowToProduct(r) {
     id: r.id, name: r.name, subtitle: r.subtitle, price: r.price, category: r.category, badge: r.badge, material: r.material,
     sizes: parse(r.sizes_json, []), colors: parse(r.colors_json, {}), cardFront: r.card_front, cardBack: r.card_back,
     soldOut: parse(r.sold_out_json, {}), desc: parse(r.desc_json, {}), sizeChart: r.size_chart, detail: parse(r.detail_json, {}),
+    i18n: parse(r.i18n_json, {}),
     musinsaNo: r.musinsa_no, limitedUntil: r.limited_until, status: r.status, sort: r.sort, updatedAt: r.updated_at,
   };
 }
@@ -143,6 +144,18 @@ export function validateProduct(b) {
     if (!["ko", "en", "ja", "zh"].includes(lang)) return bad("detail");
     if (v) { if (!okPath(v)) return bad("detail"); detail[lang] = v; }
   }
+  // 영문 · 일본어 페이지용 번역 (한 줄 설명 · 소재 · 상세 설명). 빈 값은 저장하지 않는다
+  const i18n = {};
+  for (const lang of ["en", "ja"]) {
+    const src = (b.i18n && b.i18n[lang]) || {};
+    const t = {};
+    for (const [k, max] of [["subtitle", 160], ["material", 160], ["desc", 1500]]) {
+      const v = str(src[k] ?? "", max);
+      if (v == null) return bad("i18n");
+      if (v) t[k] = v.replace(/\r/g, "");
+    }
+    if (Object.keys(t).length) i18n[lang] = t;
+  }
   const musinsaNo = String(b.musinsaNo ?? "").trim();
   if (!/^\d{0,12}$/.test(musinsaNo)) return bad("musinsaNo");
   const limitedUntil = String(b.limitedUntil ?? "").trim();
@@ -156,7 +169,7 @@ export function validateProduct(b) {
       id, name, subtitle, price, category: b.category, badge: b.badge ?? "", material,
       sizes_json: JSON.stringify(sizes), colors_json: JSON.stringify(colors), card_front: cardFront, card_back: cardBack,
       sold_out_json: JSON.stringify(soldOut), desc_json: JSON.stringify(desc), size_chart: b.sizeChart ?? "",
-      detail_json: JSON.stringify(detail), musinsa_no: musinsaNo, limited_until: limitedUntil, status: b.status, sort,
+      detail_json: JSON.stringify(detail), i18n_json: JSON.stringify(i18n), musinsa_no: musinsaNo, limited_until: limitedUntil, status: b.status, sort,
     },
   };
 }

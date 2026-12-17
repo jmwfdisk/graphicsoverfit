@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS products (
   desc_json     TEXT NOT NULL DEFAULT '{}',-- {"*": "한 줄에 한 항목"} 또는 색상별 {"블랙": "…"}
   size_chart    TEXT NOT NULL DEFAULT '',  -- '' | sp | youth
   detail_json   TEXT NOT NULL DEFAULT '{}',-- {"ko": "경로", "en": …} 상세 이미지
+  i18n_json     TEXT NOT NULL DEFAULT '{}',-- {"en": {"subtitle", "material", "desc"}, "ja": {…}} 영문 · 일본어 페이지용 번역 (비면 한국어 값)
   musinsa_no    TEXT NOT NULL DEFAULT '',
   limited_until TEXT NOT NULL DEFAULT '',  -- 'YYYY-MM-DD' (한국 시간 그날 자정까지 판매). 비면 계속 판매
   status        TEXT NOT NULL DEFAULT 'ACTIVE',  -- ACTIVE | HIDDEN

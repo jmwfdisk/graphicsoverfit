@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>Graphics Overfit.</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Graphics Overfitは、感覚的なグラフィックとオーバーフィットシルエットを提案する韓国発のストリートカジュアルブランドです。ルックブックとブランドの世界をご覧ください。">
+  <meta name="keywords" content="Graphics Overfit, グラフィックスオーバーフィット, オーバーサイズ, グラフィックTシャツ, 韓国ストリート, 韓国ファッション, ユニセックス, ルックブック, MUSINSA, ムシンサ">
+  <meta name="author" content="Graphics Overfit">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Graphics Overfit | グラフィックスオーバーフィット">
+  <meta name="twitter:description" content="ユニークなグラフィックとオーバーフィットシルエットが出会うストリートアートファッションブランド。ルックブックとブランドの世界をご覧ください。">
+  <meta name="twitter:image" content="https://graphicsoverfit.co.kr/image/mainlogo.png">
+  <meta name="twitter:url" content="https://graphicsoverfit.co.kr/ja/">
+  
+  <link rel="icon" href="../favicon.ico" type="image/x-icon">
+  <link rel="apple-touch-icon" href="../image/favicon.png">
+  <link rel="shortcut icon" href="../favicon.ico" type="image/x-icon">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Graphics Overfit | グラフィックスオーバーフィット"> 
+  <meta property="og:description" content="ユニークなグラフィックとオーバーフィットシルエットが出会うストリートアートファッションブランド。ルックブックとブランドの世界をご覧ください。"> 
+  <meta property="og:image" content="https://graphicsoverfit.co.kr/image/mainlogo.png"> 
+  <meta property="og:url" content="https://graphicsoverfit.co.kr/ja/"> 
+  
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    
+    
+    .hero { padding: 150px 0 90px; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 60px; align-items: center; }
+    .hero-copy { display: grid; gap: 28px; }
+    .hero-copy .label { color: var(--muted); }
+    .hero-copy .btn-row { margin-top: 14px; }
+
+    .hero-visual { height: min(600px, 68vh); min-height: 420px; border: 1px solid var(--ink); border-radius: 18px; overflow: hidden; background: #fff; }
+    .hero-visual img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    
+    .statement { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 60px; align-items: center; }
+    .statement-media { position: relative; border-radius: 12px; overflow: hidden; }
+    .statement-media img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 51% center; } 
+    .statement-media .chip { position: absolute; left: 12px; bottom: 12px; }
+    .statement blockquote { margin: 0 0 22px; font-size: clamp(24px, 2.7vw, 38px); font-weight: 950; line-height: 1.18; letter-spacing: -0.05em; word-break: keep-all; }
+    .statement .body { max-width: 440px; margin-bottom: 22px; font-size: 14px; }
+    .text-link { display: inline-flex; gap: 14px; padding-bottom: 4px; border-bottom: 1px solid var(--ink); font-size: 12px; }
+
+    
+    .story { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 70px; align-items: start; }
+    .steps { display: grid; gap: 90px; padding: 40px 0 120px; }
+    .step { display: block; width: 100%; padding: 26px 28px 28px; text-align: left; cursor: pointer; transition: background-color 0.25s ease, color 0.25s ease; }
+    .step .label { color: var(--muted); margin-bottom: 14px; }
+    .step h3 { margin: 0 0 14px; }
+    .step .more { display: inline-block; margin-top: 16px; font-family: var(--mono); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+    .step.active { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+    .step.active .label, .step.active .body { color: #c9cbc1; }
+    .story-visual { position: sticky; top: 110px; height: min(580px, calc(100vh - 160px)); border-radius: 14px; overflow: hidden; }
+    .story-visual figure { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity 0.4s ease; }
+    .story-visual figure.active { opacity: 1; }
+    .story-visual img { display: block; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+    .story-visual .chip { position: absolute; left: 12px; bottom: 12px; }
+
+    
+    .showcase { padding: 90px 0; }
+    .showcase .window { max-width: 1100px; margin: 0 auto; }
+
+    
+    .roster { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+    .roster-list { display: grid; gap: 14px; }
+    .roster-item { display: block; padding: 22px 24px; }
+    .roster-item .label { color: var(--muted); margin-bottom: 8px; }
+    .roster-item h3 { margin: 0 0 8px; }
+    .roster-item:hover, .roster-item.active { background-color: rgba(32, 35, 30, 0.06); }
+    .roster-visual { position: relative; min-height: 520px; border-radius: 4px; overflow: hidden; background: var(--ink); }
+    .roster-visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.4s ease; }
+    .roster-visual img.active { opacity: 1; }
+    .roster-visual img[data-key="yuil"] { object-position: center top; } 
+
+    
+    .cta { padding: 130px 0; text-align: center; }
+    .cta .lead { margin: 26px auto 34px; }
+    .cta .btn-row { justify-content: center; }
+
+    @media (max-width: 900px) {
+      .hero { padding: 110px 0 60px; }
+      .hero-grid, .statement, .story, .roster { grid-template-columns: 1fr; gap: 34px; }
+      .hero-visual { height: 440px; min-height: 0; }
+      
+      .story-visual { position: relative; top: 0; order: -1; height: 380px; }
+      .steps { gap: 14px; padding: 0; }
+      .roster-visual { min-height: 440px; order: -1; }
+      .showcase { padding: 60px 0; }
+      .cta { padding: 90px 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .story-visual figure, .roster-visual img, .step { transition: none; }
+    }
+
+    
+    .popup-overlay { position: fixed; top: 84px; right: 2.4%; z-index: 1200; display: none; }
+    .popup-overlay.open { display: block; }
+    .popup { position: relative; width: 230px; max-width: 92vw; border: 1px solid var(--ink); border-radius: 14px; overflow: hidden; background: var(--paper); }
+    .popup-close { position: absolute; top: 6px; right: 6px; z-index: 5; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--ink); border-radius: 50%; background: var(--paper); font-size: 15px; line-height: 1; }
+    .popup-visual { position: relative; aspect-ratio: 3 / 4; background: url("../image/popup.PNG") center / cover; }
+    .popup-visual::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.15) 35%, rgba(0,0,0,0.5) 100%); }
+    .popup-visual .overlay { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; padding: 14px; text-align: center; color: #fff; }
+    .popup-title { margin-top: 15px; font-size: 18px; font-weight: 950; letter-spacing: -0.03em; line-height: 1.25; text-shadow: 0 2px 6px rgba(0,0,0,0.45); }
+    .popup-subtitle { margin-top: auto; font-size: 16px; text-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+    .popup-bottom { margin-top: 14px; display: flex; gap: 8px; }
+    .popup-cta { padding: 6px 12px; border: 1px solid #fff; border-radius: 30px; background: var(--ink); color: #fff; font-family: var(--mono); font-size: 10px; letter-spacing: 1px; }
+    .popup-cta:hover { background: #fff; color: var(--ink); }
+    .dontshow-link { margin-top: 10px; font-size: 11px; color: rgba(255,255,255,0.9); text-shadow: 0 1px 3px rgba(0,0,0,0.45); }
+    .dontshow-link:hover { text-decoration: underline; }
+  </style>
+  <link rel="canonical" href="https://graphicsoverfit.co.kr/ja/" />
+  <link rel="alternate" hreflang="ko" href="https://graphicsoverfit.co.kr/" />
+  <link rel="alternate" hreflang="x-default" href="https://graphicsoverfit.co.kr/" />
+  <link rel="alternate" hreflang="en" href="https://graphicsoverfit.co.kr/en/" />
+  <link rel="alternate" hreflang="ja" href="https://graphicsoverfit.co.kr/ja/" />
+</head>
+
+<body>
+  
+  <div id="promo-popup" class="popup-overlay" aria-hidden="true">
+    <div class="popup" role="dialog" aria-labelledby="popup-title">
+      <button type="button" class="popup-close" aria-label="閉じる">×</button>
+      <div class="popup-visual" role="img" aria-label="MUSINSA Global Launch">
+        <div class="overlay">
+          <span id="popup-title" class="popup-title">MUSINSA Global Launch</span>
+          <span class="popup-subtitle">Japan &amp; USA</span>
+          <div class="popup-bottom">
+            <a class="popup-cta" href="https://global.musinsa.com/jp/brands/graphicsoverfit?page=1&sortCode=NEW" target="_blank" rel="noopener">SHOP JP</a>
+            <a class="popup-cta" href="https://global.musinsa.com/us/brands/graphicsoverfit?page=1&sortCode=NEW" target="_blank" rel="noopener">SHOP US</a>
+          </div>
+          <a href="#" class="dontshow-link" data-popup-dismiss>今日は表示しない</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="site-header"></div>
+
+  <main id="main">
+    
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="label">Graphics Overfit / Art into everyday</p>
+          <h1 class="display">WEAR YOUR <span class="outline">GRAPHICS</span><span class="title-dot">.</span></h1>
+          <p class="lead">独創的なグラフィック。自由な日常。<br>グラフィックから始まるオーバーフィットストリートウェア。</p>
+          <div class="btn-row">
+            <a class="pill pill--solid" href="/ja/Shop/Shop.html">ブランドストア</a>
+            <a class="btn-bracket bracket" href="https://graphicsoverfit.com" target="_blank" rel="noopener">ブランドストーリー <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <img src="../image/main-image-once.gif" alt="Graphics Overfit アートワーク">
+        </div>
+      </div>
+    </section>
+
+    <hr class="rule">
+
+    
+    <section class="section">
+      <div class="wrap statement">
+        <div class="statement-media">
+          <img src="../image/gof-main.jpg" alt="Graphics Oversized" loading="lazy">
+          <span class="chip">Graphics Oversized</span>
+        </div>
+        <div>
+          <blockquote>“服を超えて、<br>自分を表現する方法。”</blockquote>
+          <p class="body">決まった枠の外へ。自分だけの感覚で。一枚の絵が物語の始まりになり、あなたが着た瞬間、新しい物語になります。</p>
+          <a class="text-link" href="https://graphicsoverfit.com" target="_blank" rel="noopener">Graphics Overfit / Brand story <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <hr class="rule">
+
+    
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head section-head--action">
+          <p class="label"><span>01</span><span>·</span><span>Brand store</span></p>
+          <div class="section-head-grid">
+            <h2 class="display display--md">いま出会えるグラフィック。</h2>
+            <a class="btn-bracket bracket" href="/ja/Shop/Shop.html">View all</a>
+          </div>
+        </div>
+        <div class="log-grid" id="featuredGrid">
+          <a class="log-card" href="/ja/Shop/Shop.html?p=essential-logo-tee">
+            <img src="../NewTrending/image/new/new-02-f.png" alt="ESSENTIAL LOGO TEE" loading="lazy">
+            <div class="log-card-body">
+              <p class="label"><span>Basic</span><span>₩31,900</span></p>
+              <h3>ESSENTIAL LOGO TEE</h3>
+              <p class="body">ESSENTIALロゴをデザインしたTシャツ</p>
+              <p class="log-card-foot"><span>Brand store</span><span>↗</span></p>
+            </div>
+          </a>
+          <a class="log-card" href="/ja/Shop/Shop.html?p=golden-youth-art-tee">
+            <img src="../NewTrending/image/limit/limit-01-f.png" alt="Golden Youth Art TEE" loading="lazy">
+            <div class="log-card-body">
+              <p class="label"><span>Artwork</span><span>₩48,900</span></p>
+              <h3>Golden Youth Art TEE</h3>
+              <p class="body">シグネチャーキャラクターのグラフィックTシャツ</p>
+              <p class="log-card-foot"><span>Brand store</span><span>↗</span></p>
+            </div>
+          </a>
+          <a class="log-card" href="/ja/Shop/Shop.html?p=pure-youth-art-tee">
+            <img src="../NewTrending/image/limit/limit-02-f.png" alt="Pure Youth Art TEE" loading="lazy">
+            <div class="log-card-body">
+              <p class="label"><span>Artwork</span><span>₩48,900</span></p>
+              <h3>Pure Youth Art TEE</h3>
+              <p class="body">シグネチャーキャラクターのグラフィックTシャツ</p>
+              <p class="log-card-foot"><span>Brand store</span><span>↗</span></p>
+            </div>
+          </a>
+          <a class="log-card" href="/ja/Shop/Shop.html?p=spirit-art-tee">
+            <img src="../NewTrending/image/limit/limit-03-f.png" alt="SPIRIT Art TEE" loading="lazy">
+            <div class="log-card-body">
+              <p class="label"><span>Artwork</span><span>₩48,900</span></p>
+              <h3>SPIRIT Art TEE</h3>
+              <p class="body">レッドのアクセントとSPIRITグラフィックのTシャツ</p>
+              <p class="log-card-foot"><span>Brand store</span><span>↗</span></p>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <hr class="rule">
+
+    
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="label"><span>02</span><span>·</span><span>New &amp; Trending</span></p>
+          <div class="section-head-grid">
+            <h2 class="display display--md">3つのコレクション。</h2>
+            <p class="lead">新作、限定、そしてこれから。Graphics Overfitのいまを順にご覧ください。</p>
+          </div>
+        </div>
+        <div class="story" data-switcher="scroll">
+          <div class="steps">
+            <a class="step bracket active" data-key="new" href="/ja/NewTrending/new-arrivals.html">
+              <p class="label">New arrivals</p>
+              <h3 class="display display--sm">毎日着るロゴ。</h3>
+              <p class="body">Brush Typography Logo TEE、ESSENTIAL LOGO TEE。Graphics Overfitの基本となるロゴTシャツ。</p>
+              <span class="more">New Arrivalsを見る ↗</span>
+            </a>
+            <a class="step bracket" data-key="limit" href="/ja/NewTrending/limited-edition.html">
+              <p class="label">Limited edition</p>
+              <h3 class="display display--sm">絵が服になる瞬間。</h3>
+              <p class="body">Golden Youth、Pure Youth、SPIRIT。シグネチャーキャラクターとグラフィックを載せたアートワークTシャツ。</p>
+              <span class="more">Limited Editionを見る ↗</span>
+            </a>
+            <a class="step bracket" data-key="up" href="../NewTrending/Upcoming Collection.html">
+              <p class="label">Upcoming collection</p>
+              <h3 class="display display--sm">次のシーズンがやってきます。</h3>
+              <p class="body">夏のTシャツから秋のロングスリーブ、冬のフーディまで。2027 Collection.</p>
+              <span class="more">Upcoming Collectionを見る ↗</span>
+            </a>
+          </div>
+          <div class="story-visual">
+            <figure class="active" data-key="new"><img src="../NewTrending/image/new/new-01-f.png" alt="Brush Typography Logo TEE" loading="lazy"><span class="chip">01 / New arrivals</span></figure>
+            <figure data-key="limit"><img src="../NewTrending/image/limit/limit-01-f.png" alt="Golden Youth Art TEE" loading="lazy"><span class="chip">02 / Limited edition</span></figure>
+            <figure data-key="up"><img src="../NewTrending/image/up/up-01-b.jpg" alt="Brush Typography Logo Hoodie" loading="lazy"><span class="chip">03 / Upcoming</span></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    
+    <section class="band showcase">
+      <div class="wrap">
+        <div class="window">
+          <div class="window-bar"><i></i><i></i><i></i><span>Graphics Overfit · Upcoming · 2027 Collection</span></div>
+          <a href="../NewTrending/Upcoming Collection.html"><img src="../NewTrending/image/up/upcoming-2027summer.jpg" alt="Graphics Overfit 2027 Collection" loading="lazy"></a>
+        </div>
+      </div>
+    </section>
+
+    
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="label"><span>03</span><span>·</span><span>Look book</span></p>
+          <div class="section-head-grid">
+            <h2 class="display display--md">同じ服、<br>それぞれの物語。</h2>
+            <p class="lead">私たちのグラフィックは、あなたの日常で完成します。キュレーターたちが着たGraphics Overfit。</p>
+          </div>
+        </div>
+        <div class="roster" data-switcher="scroll">
+          <div class="roster-list">
+            <a class="roster-item bracket active" data-key="dj" href="../look book/Curator.html">
+              <p class="label">Curator / 01</p>
+              <h3 class="display display--sm">D.__.J2</h3>
+              <p class="body">Own your style.</p>
+            </a>
+            <a class="roster-item bracket" data-key="dae" href="../look book/Curator.html">
+              <p class="label">Curator / 02</p>
+              <h3 class="display display--sm">DAE</h3>
+              <p class="body">Free to be you.</p>
+            </a>
+            <a class="roster-item bracket" data-key="yuil" href="../look book/Curator.html">
+              <p class="label">Curator / 03</p>
+              <h3 class="display display--sm">YUIL</h3>
+              <p class="body">Everyday expression.</p>
+            </a>
+            <a class="roster-item bracket" data-key="all" href="../look book/Curator.html">
+              <p class="label">Curator collection</p>
+              <h3 class="display display--sm">ルックブックをすべて見る ↗</h3>
+              <p class="body">Model Collectionは準備中です。</p>
+            </a>
+          </div>
+          <div class="roster-visual">
+            <img class="active" data-key="dj" src="../look book/image/d.__.j2/d.__.j2_1.jpg" alt="D.__.J2 ルックブック" loading="lazy">
+            <img data-key="dae" src="../look book/image/dae/1.jpg" alt="DAE ルックブック" loading="lazy">
+            <img data-key="yuil" src="../look book/image/yuil/yuil-new.webp" alt="YUIL ルックブック" loading="lazy">
+            <img data-key="all" src="../look book/image/dae/2.jpg" alt="Curator ルックブック" loading="lazy">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="rule">
+
+    
+    <section class="section">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="label"><span>04</span><span>·</span><span>ご購入案内</span></p>
+          <div class="section-head-grid">
+            <h2 class="display display--md">ご注文の前に、<br>よくある質問。</h2>
+            <p class="lead">ご注文の前にご確認ください。</p>
+          </div>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>送料はいくらですか？</summary>
+            <p class="body">海外からのご注文はMUSINSA Globalで承り、送料は同ストアの購入手続きで計算されます。韓国国内のブランドストアは送料無料です。</p>
+          </details>
+          <details>
+            <summary>交換・返品はどうすればいいですか？</summary>
+            <p class="body">MUSINSA Globalでのご注文は、同ストアの交換・返品規定に従います。交換・返品はMUSINSA Globalの注文ページからお申し込みください。</p>
+          </details>
+          <details>
+            <summary>MUSINSAでも購入できますか？</summary>
+            <p class="body">はい。韓国の<a href="https://www.musinsa.com/brand/graphicsoverfit/products?categoryCode=001001&gf=A" target="_blank" rel="noopener">MUSINSA Store</a>、そして日本・アメリカ向けのMUSINSA Globalで同じ商品をお求めいただけます。</p>
+          </details>
+          <details>
+            <summary>海外からも購入できますか？</summary>
+            <p class="body">はい。MUSINSA Global <a href="https://global.musinsa.com/jp/brands/graphicsoverfit" target="_blank" rel="noopener">日本</a> · <a href="https://global.musinsa.com/us/brands/graphicsoverfit" target="_blank" rel="noopener">アメリカ</a>でご購入いただけます。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    
+    <section class="band cta">
+      <div class="wrap">
+        <h2 class="display">WEAR YOUR <span class="outline">GRAPHICS</span><span class="title-dot">.</span></h2>
+        <p class="lead">独創的なグラフィック。自由な日常。</p>
+        <div class="btn-row">
+          <a class="pill pill--solid" href="/ja/Shop/Shop.html">ブランドストア</a>
+          <a class="pill" href="https://www.musinsa.com/brand/graphicsoverfit/products?categoryCode=001001&gf=A" target="_blank" rel="noopener">MUSINSA Store <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script>
+   
+   
+    document.querySelectorAll('[data-switcher]').forEach((box) => {
+      const items = Array.from(box.querySelectorAll('a[data-key]'));
+      const visuals = Array.from(box.querySelectorAll('figure[data-key], img[data-key]'));
+      function activate(key) {
+        items.forEach((el) => el.classList.toggle('active', el.dataset.key === key));
+        visuals.forEach((el) => el.classList.toggle('active', el.dataset.key === key));
+      }
+      items.forEach((el) => {
+        el.addEventListener('mouseenter', () => activate(el.dataset.key));
+        el.addEventListener('focus', () => activate(el.dataset.key));
+      });
+      if (box.dataset.switcher === 'scroll' && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          if (window.innerWidth <= 900) return;
+          entries.forEach((en) => { if (en.isIntersecting) activate(en.target.dataset.key); });
+        }, { rootMargin: '-45% 0px -45% 0px' });
+        items.forEach((el) => io.observe(el));
+      }
+    });
+  </script>
+  <script>
+   
+    (function () {
+      const overlay = document.getElementById('promo-popup');
+      if (!overlay) return;
+      const closeBtn = overlay.querySelector('.popup-close');
+      const dontShow = overlay.querySelector('[data-popup-dismiss]');
+      const KEY = 'gof_popup_ts';
+      const DAY = 24 * 60 * 60 * 1000;
+     
+      const POPUP_ENABLED = false;
+
+      function open() { overlay.classList.add('open'); overlay.setAttribute('aria-hidden', 'false'); }
+      function close() { overlay.classList.remove('open'); overlay.setAttribute('aria-hidden', 'true'); }
+      window.showGofPopup = open;
+
+      let last = 0;
+      try { last = parseInt(localStorage.getItem(KEY) || '0', 10); } catch (e) {}
+      if (POPUP_ENABLED && (!last || Date.now() - last > DAY)) setTimeout(open, 600);
+
+      closeBtn.addEventListener('click', close);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+      dontShow.addEventListener('click', (e) => {
+        e.preventDefault();
+        try { localStorage.setItem(KEY, String(Date.now())); } catch (err) {}
+        close();
+      });
+    })();
+  </script>
+  <script src="../Shop/config.js"></script>
+  <script src="../Shop/products.js"></script>
+  <script src="../Shop/cart.js"></script>
+  <script>
+   
+    (function () {
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      function renderFeatured() {
+        const grid = document.getElementById('featuredGrid');
+        const list = GOF_STORE.featured.map(GOF.findProduct).filter(Boolean);
+        if (!grid || !list.length) return;
+        grid.innerHTML = list.map(p => `
+          <a class="log-card" href="/ja/Shop/Shop.html?p=${encodeURIComponent(p.id)}">
+            <img src="${esc(p.front)}" alt="${esc(GOF.shortName(p))}" loading="lazy">
+            <div class="log-card-body">
+              <p class="label"><span>${p.category === 'artwork' ? 'Artwork' : 'Basic'}</span><span>${GOF.won(p.price)}</span></p>
+              <h3>${esc(GOF.shortName(p))}</h3>
+              <p class="body">${esc(p.subtitle)}</p>
+              <p class="log-card-foot"><span>Brand store</span><span>↗</span></p>
+            </div>
+          </a>`).join('');
+      }
+      GOF.ready.then(renderFeatured);
+      document.addEventListener('gof:products', renderFeatured);
+    })();
+  </script>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

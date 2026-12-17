@@ -24,6 +24,11 @@ cd api && npm run add-admin       # 관리자 계정 추가·비밀번호 변경
 curl https://gof-shop-api.k-market-pages.workers.dev/health   # 배포 Worker 생존 확인
 ```
 
+```bash
+python3 tools/build-i18n.py            # 영문 · 일본어 페이지(/en/ , /ja/) 다시 만들기. 번역이 빠진 문구가 있으면 멈춘다
+python3 tools/build-i18n.py --missing  # 번역이 빠진 문구만 나열 (--unused : 더는 안 쓰는 사전 항목)
+```
+
 `npm run dev`(wrangler dev)와 `wrangler deploy`는 이 맥에 `npx wrangler login`이 되어 있어야 한다(2026-12-16에 로그인함). 로그인이 풀리면 출력 없이 멈추거나 인증 오류가 나므로, 그때는 사용자에게 터미널에서 `cd api && npx wrangler login`을 부탁할 것.
 
 브라우저 주소는 `localhost`로 접속할 것 — 사용자 맥의 `127.0.0.1:8080`에는 .com 사이트 서버가 따로 떠 있어 다른 사이트가 나온다. Worker CORS는 `localhost`·`127.0.0.1`의 모든 포트를 허용하므로 8090에서도 API 호출 가능.
@@ -73,12 +78,15 @@ Shop/mypage.html                        # 마이페이지 (적립금·쿠폰·�
 Shop/order.html                         # 비회원 주문 조회 (주문번호 + 연락처 → 상태·송장·취소 금액, 반품 접수로 연결). ?orderId= 로 주문번호 미리 채움
 Shop/return.html                        # 교환·반품 접수 (주문 조회 → 접수 → 완료)
 Shop/terms.html, privacy.html           # 약관·개인정보처리방침
+en/ , ja/                               # 영문 · 일본어 페이지 (생성물 — 직접 고치지 말 것. 아래 "영문 · 일본어 페이지" 참고)
+i18n/strings.json                       # 번역 사전 (한국어 → en · ja)
+tools/build-i18n.py                     # 영문 · 일본어 페이지 생성기 (파이썬 표준 라이브러리만)
 assets/site.css, site.js                # ★ 공용 스타일·셸 (전 페이지). 같은 폴더의 `site 2.css`·`site 2.js`는 옛 사본(미추적) — 참조·수정 금지
 Shop/config.js, products.js, cart.js    # ★ 공용 스크립트 (설정·사업자 정보 / 상품 목록 로더 / 장바구니)
 Shop/member.js                          # 회원 로그인 상태 (`GOFMember` — 토큰 보관·API 호출·로그아웃). 회원 기능을 쓰는 페이지만 config.js 다음에 로드
 image/                                  # 루트 공용 이미지 (mainlogo2.png = 메뉴 로고, 슬라이더, 팝업)
 robots.txt, sitemap.xml                 # 검색엔진용. 사이트맵에는 검색에 나와야 할 페이지만(메인·스토어·제품·룩북·약관) — 그런 페이지를 새로 만들면 여기에 추가.
-                                        # 검색에서 뺄 페이지(주문서·결제 결과·로그인·마이페이지·주문 조회·반품·옛 구조 페이지·템플릿)는 robots.txt 가 아니라 각 페이지의 `<meta name="robots" content="noindex">`. `index.html`의 `google-site-verification` 태그는 지우지 말 것
+                                        # 검색에서 뺄 페이지(주문서·결제 결과·로그인·마이페이지·주문 조회·반품·옛 구조 페이지·템플릿)는 robots.txt 가 아니라 각 페이지의 `<meta name="robots" content="noindex">`. `index.html`의 `google-site-verification`·`naver-site-verification` 태그는 지우지 말 것(구글 로그인 브랜딩 인증·검색 등록의 소유 확인)
 api/                                    # Cloudflare Worker + D1 (결제·주문·반품 API + 상품 DB + 관리자 페이지). GitHub Pages가 서빙해도 무해
 api/public/admin/                       # 관리자 화면 (Worker가 /admin/ 으로 서빙. index.html·admin.css·admin.js)
 ```
@@ -107,6 +115,19 @@ api/public/admin/                       # 관리자 화면 (Worker가 /admin/ �
 - **구역 이동 버튼** `.jump` : `main` 바로 아래 `<section>` 단위로 위·아래 이동 → 본문 구역은 `main > section`으로 둘 것.
 - **푸터** : 큰 브랜드 글씨 + 사이트맵 4칸(Shop / Explore / Brand / Coming soon) + 법정 표시(`GOF_legalFooterHTML`) + © 줄. Brand Culture는 graphicsoverfit.com 새 탭, Concept art·Design Studio는 "Coming soon" 칸(링크 없음).
 
+### 영문 · 일본어 페이지 (`/en/` , `/ja/`)
+
+카탈로그 7페이지(메인 · New Arrivals · Limited Edition · Upcoming Collection · 룩북 2개 · 스토어 목록)만 영 · 일로 있다. 주문서 · 회원 · 주문 조회 · 반품 · 약관 · 메일은 한국어 전용이고, **해외 손님의 구매는 MUSINSA Global(JP · US)로 보낸다**(해외 직접 판매는 하지 않음 — `doc/다국어_구축계획.md`).
+
+- **한국어 페이지가 원본.** `/en/` · `/ja/`의 HTML은 `tools/build-i18n.py`가 만든 것이라 직접 고치지 않는다. 한국어 페이지의 글자를 고치거나 더하면 `i18n/strings.json`에 번역을 넣고 생성기를 돌린 뒤 **한국어 · 영 · 일 파일을 함께 커밋**한다. 사전에 없는 한국어가 있으면 생성기가 그 문구를 나열하고 멈춘다.
+- 사전 : `segments`(한국어 한 덩어리 — 태그 · 따옴표 · 줄바꿈 · `{}`에서 끊긴다. 앞의 `&nbsp;` · `•`는 빼고 적는다), `phrases`(태그나 `${…}`가 섞인 구절 — 원문과 글자 그대로 일치), `pages`(특정 페이지에서만 다르게). `segments`의 번역 값에는 꺾쇠 · 큰따옴표 · 작은따옴표 · 백틱 · 중괄호를 쓸 수 없다(작은따옴표는 `’`).
+- 생성기가 하는 일 : 글자 치환, `<html lang>`, 상대 경로(이미지 · CSS · 스크립트는 루트의 것을 그대로 참조), 번역된 페이지끼리의 링크를 같은 언어로, `hreflang` · `canonical`, 한국어 주석과 `<!-- ko-only --> … <!-- /ko-only -->` 구간 제거, 검색 등록 확인 태그 제거.
+- 화면 동작이 달라지는 부분은 실행 중에 가른다 : `Shop/config.js`의 `GOF_LANG`(`ko`·`en`·`ja`, `<html lang>` 기준)과 `GOF_INTL`(해외 전용 문구 · MUSINSA Global 주소, 한국어면 `null`). 스토어 모달은 `GOF_INTL`이면 수량 · 합계 · 장바구니 · 바로 구매를 숨기고 "MUSINSA Global에서 구매" 버튼을 보인다. `assets/site.js`는 영 · 일에서 Login · Cart · 주문 조회 · Admin을 빼고 메뉴 링크를 같은 언어로 보낸다.
+- 언어 전환 : 오른쪽 캡슐의 `KR/EN/JP` 드롭다운(`.nav-lang`), 768px 이하는 ☰ 메뉴 안, 푸터 © 줄. 브라우저 언어로 자동 이동시키지 않고, 한국어 페이지에 처음 온 외국어 브라우저에 왼쪽 아래 안내(`.lang-hint`)를 한 번 보인다(`localStorage["gof_lang"]`).
+- 번역된 페이지 목록은 **두 곳** : 생성기의 `PAGES`와 `assets/site.js`의 `I18N_PAGES`(어긋나면 생성기가 멈춘다). 페이지를 추가하면 한국어 원본에 `hreflang` 4줄, `sitemap.xml`에 영 · 일 주소도 넣는다.
+- 상품 : 이름 · 가격은 세 언어 공통. 한 줄 설명 · 소재 · 상세 설명의 번역은 D1 `products.i18n_json`(관리자 상품 편집의 "영문 · 일본어 페이지" 칸, 비우면 한국어). 색상 이름과 공통 안내 문구는 `Shop/products.js`의 `GOF_PRODUCT_TEXT`가 바꾼다 — **색상 이름의 원본은 한국어**(장바구니 · 품절의 키)이므로 화면에는 `GOF.colorLabel(c)`로만 보이고, 비교는 `dataset.color` 같은 원본 값으로 한다.
+- 일본어 번역은 원어민 검토를 받지 않은 초안이다.
+
 ### 공용 스타일 (`assets/site.css`)
 
 | 토큰 | 값 |
@@ -122,6 +143,8 @@ api/public/admin/                       # 관리자 화면 (Worker가 /admin/ �
 브레이크포인트 : **768px**(메뉴·여백·모달), 900px(메인 2단 → 1단, 주문서, 푸터), 1000px(`.log-grid` 4 → 2칸).
 
 **클래스 이름 충돌 주의** : `.chip`은 공용(이미지 캡션)이라 `Shop.html`의 옵션 버튼은 `.chips .chip`으로 되돌려 쓴다. 제품 모달 전용 규칙은 `#productModal`로 한정되어 있고, 룩북 모달은 `.lb-*` 클래스를 쓴다. 새 클래스를 만들 때 site.css와 겹치는지 확인할 것.
+
+**`hidden` 속성 주의** : `display: flex`·`grid` 등을 준 요소는 `hidden`을 붙여도 그대로 보인다. JS로 `el.hidden`을 켜고 끄는 요소에는 `.클래스[hidden] { display: none; }`을 함께 둘 것(로그인 버튼 `.sso`, 주문서 `.summary .line`에 적용됨). 확인은 `el.hidden` 값이 아니라 `offsetParent`나 캡처로.
 
 ### 링크 경로 규칙
 
@@ -159,7 +182,7 @@ api/public/admin/                       # 관리자 화면 (Worker가 /admin/ �
 - 상품 규칙 : 품절은 색상별 사이즈 배열(`sold_out_json`) — 전 색상 품절이면 카드에 SOLD OUT 덮개, 선택 색상이 전 사이즈 품절이면 모달의 장바구니·바로 구매 비활성, 모달은 품절이 아닌 첫 색상을 기본 선택. **한정 판매 종료일(`limited_until`)은 그날까지 팔고, 지나면 서버가 `SALE_ENDED`로 주문을 거절**하고 화면은 "판매 종료"로 바뀐다(한국 시간 기준). 종료 전에는 카드 이미지 상자 하단 중앙·모달 가격 아래에 종료 알약(768px 이하에서는 연도를 뺀 `.limited-short`). 무신사 상품 번호가 없으면 모달의 무신사 링크 숨김. 숨김(`HIDDEN`) 상품은 스토어·메인 어디에도 안 나오고 주문도 안 된다.
 - 상품 사진 : 사이트에 있는 파일은 `Shop/image/…` 같은 사이트 기준 경로로, 관리자가 올린 사진은 D1 `images` 테이블에 저장되어 `/img/ID`로 서빙된다(R2는 계정에서 꺼져 있어 쓰지 않음. 화면에서 긴 변 1400px JPEG로 줄여 올리고 서버 한도 1.5MB). 설명은 일반 글(한 줄 = 한 항목)로 저장하고 `products.js`가 공통 문구·사이즈표와 합쳐 HTML로 만든다.
 - 메인 `index.html` 제품 칸은 설정의 `featured`대로 다시 그린다(HTML에 적힌 4칸은 상품 목록을 못 받았을 때의 기본값). 스토어 제목 아래 안내 문구(`#storeNotice`)도 설정값이고 비우면 사라진다.
-- D1 테이블 : `orders`·`returns`·`lookup_attempts`·`rate_limits`·`products`·`images`·`settings`·`admins`·`admin_sessions`·`admin_log`, 회원용 `members`·`member_sessions`·`auth_tickets`·`coupons`·`member_coupons`·`point_log`·`campaigns`. 새 DB는 `schema.sql` + `seed-products.sql`(기본 상품 5개). **`schema.sql`을 바꾸면 `npm run db:remote` → `npm run deploy` 순서**, 기존 테이블에 열을 더할 때는 `migrate-*.sql`을 따로 만들어 한 번만 실행(`ALTER TABLE`은 재실행하면 오류).
+- D1 테이블 : `orders`·`returns`·`lookup_attempts`·`rate_limits`·`products`(`i18n_json` = 영 · 일 번역)·`images`·`settings`·`admins`·`admin_sessions`·`admin_log`, 회원용 `members`·`member_sessions`·`auth_tickets`·`coupons`·`member_coupons`·`point_log`·`campaigns`. 새 DB는 `schema.sql` + `seed-products.sql`(기본 상품 5개). **`schema.sql`을 바꾸면 `npm run db:remote` → `npm run deploy` 순서**, 기존 테이블에 열을 더할 때는 `migrate-*.sql`을 따로 만들어 한 번만 실행(`ALTER TABLE`은 재실행하면 오류).
 - Worker 설정 : 비밀 아닌 값(`ALLOWED_ORIGINS`, `ADMIN_EMAIL`, `REPLY_TO`, `MAIL_FROM`, `SITE_URL`)은 `api/wrangler.toml` `[vars]`, 시크릿 이름 목록은 같은 파일 주석에 있음(발송 안내 알림톡은 `KAKAO_TEMPLATE_SHIP`).
 - `Shop/config.js`: `API_BASE`는 localhost면 `http://localhost:8787`(wrangler dev), 아니면 배포된 `https://gof-shop-api.k-market-pages.workers.dev`. `TOSS_CLIENT_KEY`만 여기 둔다. **시크릿 키는 `api/.dev.vars`(git 미추적)·`wrangler secret`에만**.
 - `Shop/products.js` 사용법 : `GOF.ready.then(() => { … GOF_PRODUCTS … })`. 브라우저에 보관해 둔 목록(`localStorage["gof_products_v1"]`)으로 먼저 그리고, 새 목록이 오면 `gof:products` 이벤트가 난다. 금액이 중요한 주문서는 `GOF.fresh`(서버 응답)를 기다린다. `config.js` 다음, `cart.js` 앞에 로드.
@@ -181,6 +204,7 @@ api/public/admin/                       # 관리자 화면 (Worker가 /admin/ �
 
 - Instagram: https://www.instagram.com/graphicsoverfit/
 - 브랜드 사이트 (Brand Culture): https://graphicsoverfit.com
+- 회원 로그인·검색 등록 콘솔 (사용자 계정으로만 접근) : 카카오 개발자 콘솔(앱 ID 1698896), Google Cloud 프로젝트 `graphicsoverfit`(OAuth 클라이언트·브랜딩), Google Search Console, 네이버 서치어드바이저. Redirect URI는 `https://gof-shop-api.k-market-pages.workers.dev/auth/{kakao|google}/callback` — Worker 주소나 이 경로를 바꾸면 두 콘솔에서도 바꿔야 한다
 - 무신사 KR: https://www.musinsa.com/brand/graphicsoverfit/products?categoryCode=001001&gf=A
 - 무신사 Global JP/US (index FAQ·팝업): https://global.musinsa.com/{jp|us}/brands/graphicsoverfit
 - 네이버 스마트스토어 제품 링크 (Curator 룩북): https://smartstore.naver.com/gomgomgirl/products/{id}

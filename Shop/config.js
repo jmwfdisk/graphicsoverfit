@@ -11,6 +11,34 @@
     RETURN_ADDRESS: "대전광역시 대덕구 오정로41번길 12, 2층 (그래픽스오버핏)",
   };
 
+  // 화면 언어 : 영문 · 일본어 페이지(/en/ , /ja/)는 <html lang> 이 다르다. 그 밖에는 한국어.
+  const LANG = { en: "en", ja: "ja" }[document.documentElement.lang] || "ko";
+  window.GOF_LANG = LANG;
+  // 영문 · 일본어 페이지 전용 문구와 구매처. 해외 손님은 자체 결제 대신 MUSINSA Global 로 보낸다.
+  const GLOBAL_JP = "https://global.musinsa.com/jp/brands/graphicsoverfit";
+  const GLOBAL_US = "https://global.musinsa.com/us/brands/graphicsoverfit";
+  window.GOF_INTL = {
+    en: {
+      storeUrl: GLOBAL_US, altUrl: GLOBAL_JP,
+      buy: "Buy on MUSINSA Global", alt: "Shop from Japan",
+      notice: "Prices are shown in Korean won. International orders are placed through",
+      shipTitle: "Shipping & returns",
+      shipBody: "International orders, payment, shipping and returns are handled by MUSINSA Global under its own policies. Prices shown here are the Korean store prices and may differ at checkout.",
+      infoTitle: "Product information",
+      legal: { terms: "Terms (Korean)", privacy: "Privacy Policy (Korean)", ceo: "CEO", tel: "Tel", email: "Email", bizNo: "Business registration no.", mailOrder: "Mail-order business no.", privacyOfficer: "Privacy officer" },
+    },
+    ja: {
+      storeUrl: GLOBAL_JP, altUrl: GLOBAL_US,
+      buy: "MUSINSA Globalで購入", alt: "アメリカから購入",
+      notice: "価格は韓国ウォンで表示しています。海外からのご注文は",
+      noticeTail: "をご利用ください。",
+      shipTitle: "配送・返品について",
+      shipBody: "海外からのご注文・お支払い・配送・返品は、MUSINSA Globalの規定に基づき同ストアで承ります。こちらに表示している価格は韓国ストアの価格で、ご購入時の価格と異なる場合があります。",
+      infoTitle: "商品情報",
+      legal: { terms: "利用規約（韓国語）", privacy: "プライバシーポリシー（韓国語）", ceo: "代表", tel: "電話", email: "メール", bizNo: "事業者登録番号", mailOrder: "通信販売業届出番号", privacyOfficer: "個人情報保護責任者" },
+    },
+  }[LANG] || null;
+
   // 사업자 정보 — 법정 표시 항목. 빈 문자열이면 페이지에 "[항목 입력]" 자리표시자가 분홍색으로 표시됨.
   // 채우면 이용약관·개인정보처리방침·푸터에 자동 반영.
   window.GOF_BUSINESS = {
@@ -41,6 +69,12 @@
   // 공통 법정 푸터 HTML
   window.GOF_legalFooterHTML = function (prefix) {
     prefix = prefix || "./";
+    const t = window.GOF_INTL && GOF_INTL.legal;
+    if (t) return `<div class="legal-links"><a href="${prefix}terms.html">${t.terms}</a> · <a href="${prefix}privacy.html"><b>${t.privacy}</b></a></div>
+      <div class="legal-biz">
+        <span data-biz="company"></span> · ${t.ceo} <span data-biz="ceo"></span> · <span data-biz="address"></span> · ${t.tel} <span data-biz="phone"></span> · ${t.email} <span data-biz="email"></span><br>
+        ${t.bizNo} <span data-biz="bizNo"></span> · ${t.mailOrder} <span data-biz="mailOrderNo"></span> · ${t.privacyOfficer} <span data-biz="privacyOfficer"></span> (<span data-biz="privacyOfficerContact"></span>)
+      </div>`;
     return `<div class="legal-links"><a href="${prefix}terms.html">이용약관</a> · <a href="${prefix}privacy.html"><b>개인정보처리방침</b></a> · <a href="${prefix}return.html">교환·반품 접수</a></div>
       <div class="legal-biz">
         <span data-biz="company"></span> · 대표 <span data-biz="ceo"></span> · <span data-biz="address"></span> · 전화 <span data-biz="phone"></span> · 이메일 <span data-biz="email"></span><br>

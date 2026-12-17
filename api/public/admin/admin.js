@@ -39,7 +39,7 @@
   };
   const FIELDS = {
     id: "상품 주소(id)", name: "상품 이름", subtitle: "한 줄 설명", price: "가격", sizes: "사이즈", colors: "색상 이름", images: "사진",
-    card: "카드 사진", soldOut: "품절 표시", desc: "설명", detail: "상세 이미지", musinsaNo: "무신사 상품 번호", limitedUntil: "한정 판매 종료일", material: "소재",
+    card: "카드 사진", soldOut: "품절 표시", desc: "설명", i18n: "영문 · 일본어 번역", detail: "상세 이미지", musinsaNo: "무신사 상품 번호", limitedUntil: "한정 판매 종료일", material: "소재",
   };
   function errorText(d) {
     if (d.error === "BAD_PRODUCT") return (FIELDS[d.field] || "입력값") + "을(를) 확인해 주세요.";
@@ -414,14 +414,14 @@
   function blankProduct() {
     return { isNew: true, id: "", name: "", subtitle: "", price: "", category: "basic", badge: "", material: "면(코튼) 100% · 20수 싱글 원단",
       sizes: ["S", "M", "L"], colors: [{ name: "화이트", images: [], desc: "" }], commonDesc: "", cardFront: "", cardBack: "", soldOut: {},
-      sizeChart: "sp", detail: {}, musinsaNo: "", limitedUntil: "", status: "HIDDEN", sort: 0 };
+      sizeChart: "sp", detail: {}, i18n: { en: {}, ja: {} }, musinsaNo: "", limitedUntil: "", status: "HIDDEN", sort: 0 };
   }
   function toEditor(p) {
     return { isNew: false, id: p.id, name: p.name, subtitle: p.subtitle, price: String(p.price), category: p.category, badge: p.badge, material: p.material,
       sizes: p.sizes.slice(), colors: Object.keys(p.colors).map((c) => ({ name: c, images: p.colors[c].slice(), desc: p.desc[c] || "" })),
       commonDesc: p.desc["*"] || "", cardFront: p.cardFront, cardBack: p.cardBack,
       soldOut: Object.fromEntries(Object.keys(p.colors).map((c) => [c, (p.soldOut[c] || []).slice()])),
-      sizeChart: p.sizeChart, detail: { ...p.detail }, musinsaNo: p.musinsaNo, limitedUntil: p.limitedUntil, status: p.status, sort: p.sort };
+      sizeChart: p.sizeChart, detail: { ...p.detail }, i18n: { en: { ...((p.i18n || {}).en || {}) }, ja: { ...((p.i18n || {}).ja || {}) } }, musinsaNo: p.musinsaNo, limitedUntil: p.limitedUntil, status: p.status, sort: p.sort };
   }
   function fromEditor() {
     const colors = {}, soldOut = {}, desc = {};
@@ -434,7 +434,7 @@
     });
     return { id: ed.id.trim(), name: ed.name, subtitle: ed.subtitle, price: Number(String(ed.price).replace(/\D/g, "")), category: ed.category, badge: ed.badge,
       material: ed.material, sizes: ed.sizes, colors, cardFront: ed.cardFront, cardBack: ed.cardBack, soldOut, desc, sizeChart: ed.sizeChart,
-      detail: ed.detail, musinsaNo: ed.musinsaNo.trim(), limitedUntil: ed.limitedUntil, status: ed.status, sort: Number(ed.sort) || 0 };
+      detail: ed.detail, i18n: ed.i18n, musinsaNo: ed.musinsaNo.trim(), limitedUntil: ed.limitedUntil, status: ed.status, sort: Number(ed.sort) || 0 };
   }
 
   async function viewProduct(id) {
@@ -546,6 +546,14 @@
             <div class="field"><label class="label" for="pchart">사이즈표</label><select class="in" id="pchart" data-f="sizeChart">${opt("sp", "기본 사이즈표", ed.sizeChart)}${opt("youth", "Youth 사이즈표", ed.sizeChart)}${opt("", "표시 안 함", ed.sizeChart)}</select></div>
           </div>
           <div class="card">
+            <h2>영문 · 일본어 페이지</h2>
+            ${[["en", "English"], ["ja", "日本語"]].map(([l, label]) => `
+            <div class="field"><label class="label" for="tsub${l}">${label} — 한 줄 설명</label><input class="in" id="tsub${l}" data-tr="${l}.subtitle" lang="${l}" value="${esc(ed.i18n[l].subtitle || "")}" maxlength="160"></div>
+            <div class="field"><label class="label" for="tmat${l}">${label} — 소재</label><input class="in" id="tmat${l}" data-tr="${l}.material" lang="${l}" value="${esc(ed.i18n[l].material || "")}" maxlength="160"></div>
+            <div class="field"><label class="label" for="tdesc${l}">${label} — 상세 설명</label><textarea class="in" id="tdesc${l}" data-tr="${l}.desc" lang="${l}" maxlength="1500" placeholder="한 줄에 한 항목씩 적습니다">${esc(ed.i18n[l].desc || "")}</textarea></div>`).join("")}
+            <p class="hint">영문(/en/) · 일본어(/ja/) 스토어에 보이는 글입니다. 비워 두면 그 칸은 한국어로 보입니다. 상품 이름과 가격은 세 언어가 같고, 색상 이름은 자동으로 바뀝니다. 해외 손님의 구매는 MUSINSA Global 로 연결됩니다.</p>
+          </div>
+          <div class="card">
             <h2>사진 · 색상</h2>
             <div id="colorsBox">${renderColors()}</div>
             <div class="gap-top"><button type="button" class="pill sm" id="addColor">+ 색상 추가</button></div>
@@ -601,6 +609,7 @@
       c.name = t.value;
       redraw("stock");
     } else if (t.dataset.cdesc !== undefined) ed.colors[Number(t.dataset.cdesc)].desc = t.value;
+    else if (t.dataset.tr) { const [l, k] = t.dataset.tr.split("."); ed.i18n[l][k] = t.value; }
   });
 
   let pickTarget = null;   // 사진 고르기 창이 닫힌 뒤 어디에 넣을지

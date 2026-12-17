@@ -116,7 +116,17 @@
       .limited-pill--card .limited-full { display: none; }
       .limited-pill--card .limited-short { display: block; }
     }
+  
+    /* 영문 · 일본어 페이지 : 구매는 MUSINSA Global 에서 하므로 수량 · 합계 · 장바구니를 숨긴다 */
+    .buy-buttons[hidden], .buy-links a[hidden] { display: none; }
+    .intl .qty, .intl .buy-total, .intl .buy-buttons:not(#intlButtons), .intl #optError { display: none; }
+    .intl #sizeChips .chip { cursor: default; }
+    .intl #intlButtons .btn { flex: 1; display: flex; align-items: center; justify-content: center; text-decoration: none; }
   </style>
+  <link rel="alternate" hreflang="ko" href="https://graphicsoverfit.co.kr/Shop/Shop.html" />
+  <link rel="alternate" hreflang="x-default" href="https://graphicsoverfit.co.kr/Shop/Shop.html" />
+  <link rel="alternate" hreflang="en" href="https://graphicsoverfit.co.kr/en/Shop/Shop.html" />
+  <link rel="alternate" hreflang="ja" href="https://graphicsoverfit.co.kr/ja/Shop/Shop.html" />
 </head>
 
 <body>
@@ -200,8 +210,12 @@
           <button class="btn ghost" id="btnCart" onclick="addToCart(false)">장바구니 담기</button>
           <button class="btn solid" id="btnBuy" onclick="addToCart(true)">바로 구매</button>
         </div>
+        <div class="buy-buttons" id="intlButtons" hidden>
+          <a class="btn solid" id="intlBuy" href="#" target="_blank" rel="noopener"></a>
+        </div>
         <div class="buy-links">
           <a id="musinsaLink" href="#" target="_blank" rel="noopener">무신사에서 후기 보기</a>
+          <a id="intlAlt" href="#" target="_blank" rel="noopener" hidden></a>
         </div>
 
         <div class="buy-desc" id="buyDesc"></div>
@@ -210,9 +224,10 @@
           <summary>상품 정보 (상품정보제공고시)</summary>
           <table class="notice-table" id="noticeTable"></table>
         </details>
-        <details class="acc">
+        <details class="acc" id="shipAcc">
           <summary>배송 · 교환/반품 안내</summary>
           <div class="acc-body">
+            <!-- ko-only -->
             <span class="oneline"><b>배송</b> : 전 상품 무료 배송 · CJ대한통운 · 결제 완료 후 2~3영업일 내 발송</span><br>
             <span class="sub">(가상계좌는 입금 확인 후)</span><br>
             <b>교환·반품</b> : 수령 후 7일 이내 (미착용 · 택 제거 전 · 오염 없음)<br>
@@ -220,6 +235,7 @@
             <b>불량·오배송</b> : 배송비 판매자 부담, 전액 환불 또는 교환<br>
             <b>반품 주소</b> : <span id="accAddr"></span><br>
             <b>접수</b> : <a href="./return.html">교환·반품 접수 페이지</a> · <span id="accMail"></span>
+            <!-- /ko-only -->
           </div>
         </details>
       </div>
@@ -237,6 +253,20 @@
   <script src="./products.js"></script>
   <script src="./cart.js"></script>
   <script>
+    // 영문 · 일본어 페이지 : 장바구니 · 결제 대신 MUSINSA Global 로 보낸다 (문구 · 주소는 config.js 의 GOF_INTL)
+    const INTL = window.GOF_INTL || null;
+    if (INTL) {
+      document.body.classList.add('intl');
+      document.getElementById('intlButtons').hidden = false;
+      const buy = document.getElementById('intlBuy');
+      buy.href = INTL.storeUrl; buy.textContent = INTL.buy + ' ↗';
+      const alt = document.getElementById('intlAlt');
+      alt.href = INTL.altUrl; alt.textContent = INTL.alt + ' ↗'; alt.hidden = false;
+      document.querySelector('#noticeAcc summary').textContent = INTL.infoTitle;
+      document.querySelector('#shipAcc summary').textContent = INTL.shipTitle;
+      document.querySelector('#shipAcc .acc-body').textContent = INTL.shipBody;
+    }
+
     // ===== 상품 그리드 =====
     let currentCat = 'all';
     const grid = document.getElementById('grid');
@@ -281,6 +311,11 @@
     // 스토어 제목 아래 안내 문구 (관리자 설정). 문구 안의 "무신사 스토어"는 무신사 링크로 바꾼다.
     function renderStoreNotice() {
       const el = document.getElementById('storeNotice');
+      if (INTL) {
+        el.hidden = false;
+        el.innerHTML = `${esc(INTL.notice)} <a href="${esc(INTL.storeUrl)}" target="_blank" rel="noopener">MUSINSA Global</a>${esc(INTL.noticeTail || '.')}`;
+        return;
+      }
       el.hidden = !GOF_STORE.notice;
       el.innerHTML = esc(GOF_STORE.notice).replace('무신사 스토어', '<a href="https://www.musinsa.com/brand/graphicsoverfit/products?categoryCode=001001&amp;gf=A" target="_blank" rel="noopener">무신사 스토어</a>');
     }
@@ -306,9 +341,11 @@
       document.getElementById('optError').textContent = '';
       const ml = document.getElementById('musinsaLink');
       ml.href = p.musinsaNo ? 'https://www.musinsa.com/products/' + p.musinsaNo : '#';
-      ml.style.display = p.musinsaNo ? '' : 'none';
-      document.getElementById('accAddr').textContent = GOF_CONFIG.RETURN_ADDRESS;
-      document.getElementById('accMail').textContent = GOF_CONFIG.SUPPORT_EMAIL;
+      ml.style.display = p.musinsaNo && !INTL ? '' : 'none';
+      if (!INTL) {
+        document.getElementById('accAddr').textContent = GOF_CONFIG.RETURN_ADDRESS;
+        document.getElementById('accMail').textContent = GOF_CONFIG.SUPPORT_EMAIL;
+      }
       document.getElementById('noticeAcc').open = false;
       renderNotice(p);
       updateTotal();
@@ -325,8 +362,6 @@
       document.body.style.overflow = '';
     }
 
-    const SWATCH = { '블랙': '#111', '화이트': '#fff', '베이지': '#e8d9c0' };
-
     function renderColors() {
       const p = cur.product;
       const colors = GOF.colorsOf(p);
@@ -338,7 +373,8 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'chip color' + (GOF.isSoldOut(p, c) ? ' soldout' : '');
-        btn.innerHTML = `<span class="swatch" style="background:${SWATCH[c] || '#888'}"></span>${esc(c)}`;
+        btn.dataset.color = c;
+        btn.innerHTML = `<span class="swatch" style="background:${GOF.swatch(c)}"></span>${esc(GOF.colorLabel(c))}`;
         btn.addEventListener('click', () => { if (!GOF.isSoldOut(p, c)) selectColor(c); });
         wrap.appendChild(btn);
       });
@@ -348,18 +384,18 @@
       const p = cur.product;
       cur.color = color;
       cur.size = null;
-      document.querySelectorAll('#colorChips .chip').forEach(b => b.classList.toggle('active', b.textContent.trim() === color));
+      document.querySelectorAll('#colorChips .chip').forEach(b => b.classList.toggle('active', b.dataset.color === color));
       // 사이즈 칩
       const wrap = document.getElementById('sizeChips');
       wrap.innerHTML = '';
       p.sizes.forEach(s => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        const so = GOF.isSoldOut(p, color, s);
+        const so = !INTL && GOF.isSoldOut(p, color, s);   // 해외 재고는 MUSINSA Global 이 따로 관리하므로 사이즈별 품절을 표시하지 않는다
         btn.className = 'chip' + (so ? ' soldout' : '');
         btn.textContent = s;
         btn.addEventListener('click', () => {
-          if (so) return;
+          if (so || INTL) return;
           cur.size = s;
           document.getElementById('optError').textContent = '';
           document.querySelectorAll('#sizeChips .chip').forEach(b => b.classList.toggle('active', b === btn));
@@ -378,7 +414,7 @@
 
     // ===== 상세페이지 (언어별) =====
     const LANG_LABEL = { ko: '한국어', en: 'English', ja: '日本語', zh: '中文' };
-    let detailLang = 'ko';
+    let detailLang = window.GOF_LANG || 'ko';
     function renderDetail(p) {
       const wrap = document.getElementById('detailWrap');
       const bar = document.getElementById('langBar');
@@ -441,7 +477,7 @@
       const biz = window.GOF_BUSINESS || {};
       const rows = [
         ['제품 소재', v(p.material || GOF_NOTICE.material, '소재').replace(/ \((.+)\)$/, '<br><span style="color:#888">($1)</span>')],
-        ['색상', esc(GOF.colorsOf(p).join(', '))],
+        ['색상', esc(GOF.colorsOf(p).map(GOF.colorLabel).join(', '))],
         ['치수', esc(p.sizes.join(' / ')) + '<br><span style="color:#888">(상세 치수는 상세 이미지의 사이즈표 참조)</span>'],
         ['제조자 / 수입자', v(GOF_NOTICE.maker, '제조자')],
         ['제조국', v(GOF_NOTICE.origin, '제조국')],
@@ -449,6 +485,7 @@
         ['품질보증기준', v(GOF_NOTICE.warranty, '품질보증기준')],
         ['A/S 책임자와 전화번호', (biz.company ? esc(biz.company) : '<span class="ph">[상호 입력]</span>') + ' · ' + (biz.phone ? esc(biz.phone) : '<span class="ph">[전화번호 입력]</span>')],
       ];
+      if (INTL) rows.splice(6);   // 품질보증기준 · A/S 는 국내 판매용 항목
       document.getElementById('noticeTable').innerHTML = rows.map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');
     }
 
@@ -461,6 +498,7 @@
 
     // 선택한 색상의 전 사이즈가 품절이면 장바구니·바로 구매 버튼을 막는다
     function updateBuyButtons() {
+      if (INTL) return;
       const so = GOF.isSoldOut(cur.product, cur.color);
       const bc = document.getElementById('btnCart'), bb = document.getElementById('btnBuy');
       bc.disabled = so; bb.disabled = so;
@@ -469,7 +507,7 @@
     }
 
     function addToCart(goCheckout) {
-      if (GOF.isSoldOut(cur.product, cur.color)) return;
+      if (INTL || GOF.isSoldOut(cur.product, cur.color)) return;
       if (!cur.size) {
         const chips = document.getElementById('sizeChips');
         chips.classList.remove('shake'); void chips.offsetWidth; chips.classList.add('shake');

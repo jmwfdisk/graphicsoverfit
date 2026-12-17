@@ -51,6 +51,10 @@
     }
     @media (prefers-reduced-motion: reduce) { .gallery-item { transition: none; } }
   </style>
+  <link rel="alternate" hreflang="ko" href="https://graphicsoverfit.co.kr/look%20book/Curator.html" />
+  <link rel="alternate" hreflang="x-default" href="https://graphicsoverfit.co.kr/look%20book/Curator.html" />
+  <link rel="alternate" hreflang="en" href="https://graphicsoverfit.co.kr/en/look%20book/Curator.html" />
+  <link rel="alternate" hreflang="ja" href="https://graphicsoverfit.co.kr/ja/look%20book/Curator.html" />
 </head>
 
 <body>
@@ -229,7 +233,7 @@
       if (info) {
         document.getElementById("productTitle").textContent = info.title;
         document.getElementById("productDesc").innerHTML = info.desc;
-        document.getElementById("productLink").href = info.link;
+        document.getElementById("productLink").href = window.GOF_INTL ? GOF_INTL.storeUrl : info.link;   // 해외 손님은 MUSINSA Global 로
       }
   
       // 썸네일 렌더링

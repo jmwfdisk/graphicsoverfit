@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brand Store | Graphics Overfit</title>
+  <link rel="icon" href="../../Shop/image/favicon.png" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <style>
+    
+    .title-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+    .store-notice { margin: 0; font-family: var(--mono); font-size: 11px; letter-spacing: 0.5px; line-height: 1.6; color: var(--orange); word-break: keep-all; }
+    .store-notice a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filters button, .filters select { height: 38px; padding: 0 18px; border: 1px solid var(--ink); border-radius: 30px; background: transparent; color: var(--ink); font-family: inherit; font-size: 12px; line-height: 36px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+    .filters button:hover { background: rgba(32, 35, 30, 0.08); }
+    .filters button.active { background: var(--ink); color: var(--paper); }
+    .filters select { padding-right: 32px; background: transparent url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M1 1l4 4 4-4' fill='none' stroke='%2320231e' stroke-width='1.5'/></svg>") no-repeat right 14px center; }
+
+    .product .imgwrap { position: relative; }
+    .badge { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 5px 10px; border: 1px solid var(--ink); border-radius: 30px; background: var(--paper); font-family: var(--mono); font-size: 10px; letter-spacing: 1px; line-height: 1.3; }
+    .badge.limited { background: var(--green); }
+    .soldout-overlay { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: rgba(243, 241, 233, 0.72); font-family: var(--mono); font-size: 12px; letter-spacing: 3px; }
+    .product-info { text-align: left; }
+    .product-info .name { font-size: 15px; font-weight: 950; letter-spacing: -0.03em; line-height: 1.3; }
+    .product-info .sub { font-size: 12px; color: var(--muted); }
+    .product-info .price { margin-top: 6px; font-family: var(--mono); font-size: 12px; letter-spacing: 1px; }
+    .limited-pill { margin-top: 10px; padding: 6px 12px; gap: 6px; border-color: var(--line); background: var(--green); font-family: var(--mono); font-size: 10px; letter-spacing: 0.5px; pointer-events: none; }
+    .limited-pill--card { position: absolute; left: 50%; bottom: 12px; z-index: 2; margin-top: 0; transform: translateX(-50%); max-width: calc(100% - 24px); box-shadow: 0 1px 4px rgba(32, 35, 30, 0.15); }
+    .limited-pill--card span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .limited-pill--card .limited-short { display: none; }
+    .limited-note { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; }
+    .limited-note .limited-pill { margin-top: 0; }
+    .limited-text { font-size: 12px; line-height: 1.6; color: var(--muted); }
+
+    
+    #productModal.open { display: flex; align-items: flex-start; }
+    #productModal .modal-content { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-areas: "gallery buy" "detail buy"; column-gap: 30px; row-gap: 22px; align-items: start; max-width: 980px; }
+    .modal-image-area { grid-area: gallery; }
+    .modal-image-area .main { position: relative; width: 100%; }
+    .modal-buy-area { grid-area: buy; display: flex; flex-direction: column; min-width: 0; }
+    .detail-wrap { grid-area: detail; position: relative; width: 100%; }
+    .detail-wrap.empty { display: none; }
+    .detail-img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 12px; }
+    .lang-bar { position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; gap: 6px; }
+    .lang-bar button { padding: 5px 11px; border: 1px solid var(--ink); border-radius: 30px; background: rgba(243, 241, 233, 0.85); font-size: 11px; line-height: 1.2; }
+    .lang-bar button.active { background: var(--ink); color: var(--paper); }
+
+    .title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0; padding-right: 34px; }
+    .buy-title { margin: 0; font-size: 22px; font-weight: 950; line-height: 1.15; letter-spacing: -0.04em; }
+    .icon-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; color: var(--muted); }
+    .icon-btn:hover { background: rgba(32, 35, 30, 0.08); color: var(--ink); }
+    .buy-sub { margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+    .buy-price { margin-bottom: 16px; font-size: 20px; font-weight: 950; letter-spacing: -0.03em; }
+    .opt-label { margin: 12px 0 7px; font-family: var(--mono); font-size: 10px; letter-spacing: 1px; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    
+    .chips .chip { justify-content: center; height: 36px; min-width: 46px; padding: 0 16px; background: transparent; font-family: inherit; font-size: 13px; letter-spacing: 0; text-transform: none; cursor: pointer; }
+    .chips .chip:hover { background: rgba(32, 35, 30, 0.08); }
+    .chips .chip.active { background: var(--ink); color: var(--paper); }
+    .chips .chip.soldout { text-decoration: line-through; opacity: 0.35; cursor: not-allowed; }
+    .swatch { display: inline-block; width: 13px; height: 13px; border: 1px solid var(--ink); border-radius: 50%; }
+    .chip.active .swatch { border-color: var(--paper); }
+    .size-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .qty { display: inline-flex; align-items: center; height: 36px; margin-left: auto; border: 1px solid var(--ink); border-radius: 30px; }
+    .qty button { width: 36px; height: 100%; font-size: 16px; }
+    .qty span { min-width: 26px; text-align: center; font-size: 13px; }
+    .opt-error { min-height: 16px; margin-top: 6px; font-size: 12px; color: var(--orange); }
+    .shake { animation: shake 0.35s; }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+    .buy-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--muted); }
+    .buy-total b { font-size: 18px; color: var(--ink); }
+    .buy-buttons { display: flex; gap: 10px; margin-top: 16px; }
+    .btn { flex: 1; padding: 15px 12px; border: 1px solid var(--ink); border-radius: 30px; font-size: 13px; font-weight: bold; }
+    .btn.ghost { background: transparent; }
+    .btn.ghost:hover { background: rgba(32, 35, 30, 0.08); }
+    .btn.solid { background: var(--ink); color: var(--paper); }
+    .btn.solid:hover { background: transparent; color: var(--ink); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+    .buy-links { display: flex; justify-content: flex-end; margin-top: 12px; }
+    .buy-links a { padding-bottom: 3px; border-bottom: 1px solid var(--ink); font-size: 12px; }
+    .buy-desc { margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--line); font-size: 13px; line-height: 1.75; color: var(--muted); word-break: keep-all; }
+    .buy-desc .desc-head { display: block; color: var(--ink); }
+    .buy-desc .desc-list { list-style: none; margin: 0 0 16px; padding: 0; }
+    .buy-desc .desc-list li { padding-left: 1.7em; text-indent: -0.9em; }
+    .buy-desc .desc-list li::before { content: "• "; }
+    
+    .buy-desc img { display: block; width: 100%; padding: 8px; border-radius: 10px; background: var(--ink); }
+    .grid-empty { grid-column: 1 / -1; padding: 60px 0; text-align: center; color: var(--muted); }
+    .acc { margin-top: 14px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--muted); }
+    .acc summary { display: flex; justify-content: space-between; align-items: center; padding: 13px 0; color: var(--ink); font-weight: bold; cursor: pointer; list-style: none; }
+    .acc summary::-webkit-details-marker { display: none; }
+    .acc summary::after { content: "+"; font-family: var(--mono); font-size: 16px; font-weight: normal; }
+    .acc[open] summary::after { content: "–"; }
+    .acc-body { padding-bottom: 12px; line-height: 1.8; }
+    .acc-body a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+    .acc-body b { color: var(--ink); }
+    .acc-body .oneline { font-size: 12px; }
+    .acc-body .sub { color: var(--soft); }
+    .notice-table { width: 100%; margin-bottom: 12px; border-collapse: collapse; font-size: 12px; }
+    .notice-table th, .notice-table td { padding: 8px 6px; border-top: 1px dashed var(--line); text-align: left; vertical-align: top; line-height: 1.5; }
+    .notice-table th { width: 34%; font-weight: normal; color: var(--muted); }
+    .ph { color: var(--orange); font-weight: bold; }
+
+    .toast { position: fixed; left: 50%; bottom: 30px; z-index: 6000; transform: translateX(-50%) translateY(20px); padding: 13px 22px; border-radius: 30px; background: var(--ink); color: var(--paper); font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; white-space: nowrap; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+    .toast a { margin-left: 10px; font-weight: bold; text-decoration: underline; text-underline-offset: 3px; }
+
+    @media (max-width: 768px) {
+      .filters { width: 100%; }
+      #productModal .modal-content { grid-template-columns: 1fr; grid-template-areas: "gallery" "buy" "detail"; row-gap: 16px; }
+      .buy-buttons { position: sticky; bottom: 0; padding: 10px 0; background: var(--paper); }
+      
+      .limited-pill--card { padding: 5px 9px; gap: 5px; font-size: 9px; letter-spacing: 0; bottom: 10px; max-width: calc(100% - 20px); }
+      .limited-pill--card .limited-full { display: none; }
+      .limited-pill--card .limited-short { display: block; }
+    }
+  
+    
+    .buy-buttons[hidden], .buy-links a[hidden] { display: none; }
+    .intl .qty, .intl .buy-total, .intl .buy-buttons:not(#intlButtons), .intl #optError { display: none; }
+    .intl #sizeChips .chip { cursor: default; }
+    .intl #intlButtons .btn { flex: 1; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  </style>
+  <link rel="canonical" href="https://graphicsoverfit.co.kr/en/Shop/Shop.html" />
+  <link rel="alternate" hreflang="ko" href="https://graphicsoverfit.co.kr/Shop/Shop.html" />
+  <link rel="alternate" hreflang="x-default" href="https://graphicsoverfit.co.kr/Shop/Shop.html" />
+  <link rel="alternate" hreflang="en" href="https://graphicsoverfit.co.kr/en/Shop/Shop.html" />
+  <link rel="alternate" hreflang="ja" href="https://graphicsoverfit.co.kr/ja/Shop/Shop.html" />
+</head>
+
+<body>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="section section--first">
+      <div class="wrap">
+        <div class="section-head section-head--action">
+          <p class="label"><span>Shop</span><span>·</span><span>Brand store · via MUSINSA Global</span></p>
+          <div class="section-head-grid">
+            <div class="title-wrap">
+              <h1 class="display display--md">BRAND <span class="outline">STORE</span><span class="title-dot">.</span></h1>
+              <p class="store-notice" id="storeNotice" hidden></p>
+            </div>
+            <div class="filters">
+              <button class="active" data-cat="all">All</button>
+              <button data-cat="basic">BASIC</button>
+              <button data-cat="artwork">ARTWORK</button>
+              <select id="sort" aria-label="Sort">
+                <option value="default">Default</option>
+                <option value="priceAsc">Price: low to high</option>
+                <option value="priceDesc">Price: high to low</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="product-grid" id="grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  
+  <div class="modal" id="productModal" aria-hidden="true">
+    <div class="modal-content">
+      <button type="button" class="modal-close" onclick="closeModal()" aria-label="Close">×</button>
+
+      <div class="modal-image-area">
+        <div class="main"><img id="modalImage" class="main-img" src="" alt="Product image" /></div>
+        <div class="thumbnail-list" id="thumbnailList"></div>
+        <div class="modal-nav-buttons">
+          <button class="dot-arrow" onclick="prevImage()">Prev</button>
+          <div class="dot-indicators" id="dotIndicators"></div>
+          <button class="dot-arrow" onclick="nextImage()">Next</button>
+        </div>
+      </div>
+
+      <div class="modal-buy-area">
+        <div class="title-row">
+          <h2 class="buy-title" id="buyTitle"></h2>
+          <button type="button" class="icon-btn" id="copyLink" onclick="copyProductLink()" title="Copy link" aria-label="Copy link">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11 4.9"/>
+              <path d="M14 11a5 5 0 0 0-7.1 0L4.1 13.8a5 5 0 0 0 7.1 7.1L13 19.1"/>
+            </svg>
+          </button>
+        </div>
+        <div class="buy-sub" id="buySub"></div>
+        <div class="buy-price" id="buyPrice"></div>
+        <div class="limited-note" id="limitedNote"></div>
+
+        <div id="colorBlock">
+          <div class="opt-label">COLOR</div>
+          <div class="chips" id="colorChips"></div>
+        </div>
+        <div class="opt-label">SIZE</div>
+        <div class="size-row">
+          <div class="chips" id="sizeChips"></div>
+          <div class="qty" title="Quantity">
+            <button type="button" onclick="changeQty(-1)">−</button>
+            <span id="qtyView">1</span>
+            <button type="button" onclick="changeQty(1)">+</button>
+          </div>
+        </div>
+        <div class="opt-error" id="optError"></div>
+
+        <div class="buy-total"><span>Total</span><b id="buyTotal"></b></div>
+        <div class="buy-buttons">
+          <button class="btn ghost" id="btnCart" onclick="addToCart(false)">Add to cart</button>
+          <button class="btn solid" id="btnBuy" onclick="addToCart(true)">Buy now</button>
+        </div>
+        <div class="buy-buttons" id="intlButtons" hidden>
+          <a class="btn solid" id="intlBuy" href="#" target="_blank" rel="noopener"></a>
+        </div>
+        <div class="buy-links">
+          <a id="musinsaLink" href="#" target="_blank" rel="noopener">See reviews on MUSINSA</a>
+          <a id="intlAlt" href="#" target="_blank" rel="noopener" hidden></a>
+        </div>
+
+        <div class="buy-desc" id="buyDesc"></div>
+
+        <details class="acc" id="noticeAcc">
+          <summary>Product information</summary>
+          <table class="notice-table" id="noticeTable"></table>
+        </details>
+        <details class="acc" id="shipAcc">
+          <summary>Shipping & returns</summary>
+          <div class="acc-body">
+            
+          </div>
+        </details>
+      </div>
+
+      <div class="detail-wrap" id="detailWrap">
+        <div class="lang-bar" id="langBar"></div>
+        <img id="detailImg" class="detail-img" src="" alt="Details" loading="lazy" />
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="../../Shop/config.js"></script>
+  <script src="../../Shop/products.js"></script>
+  <script src="../../Shop/cart.js"></script>
+  <script>
+   
+    const INTL = window.GOF_INTL || null;
+    if (INTL) {
+      document.body.classList.add('intl');
+      document.getElementById('intlButtons').hidden = false;
+      const buy = document.getElementById('intlBuy');
+      buy.href = INTL.storeUrl; buy.textContent = INTL.buy + ' ↗';
+      const alt = document.getElementById('intlAlt');
+      alt.href = INTL.altUrl; alt.textContent = INTL.alt + ' ↗'; alt.hidden = false;
+      document.querySelector('#noticeAcc summary').textContent = INTL.infoTitle;
+      document.querySelector('#shipAcc summary').textContent = INTL.shipTitle;
+      document.querySelector('#shipAcc .acc-body').textContent = INTL.shipBody;
+    }
+
+   
+    let currentCat = 'all';
+    const grid = document.getElementById('grid');
+
+    function renderGrid() {
+      let list = GOF_PRODUCTS.filter(p => currentCat === 'all' || p.category === currentCat);
+      const sort = document.getElementById('sort').value;
+      if (sort === 'priceAsc') list = [...list].sort((a, b) => a.price - b.price);
+      if (sort === 'priceDesc') list = [...list].sort((a, b) => b.price - a.price);
+
+      grid.innerHTML = list.length ? '' : `<p class="grid-empty">${GOF_PRODUCTS.length ? 'No products in this category.' : 'Could not load products. Please refresh in a moment.'}</p>`;
+      list.forEach(p => {
+        const soldOut = GOF.isAllSoldOut(p);
+        const card = document.createElement('div');
+        card.className = 'product';
+        card.innerHTML = `
+          <div class="imgwrap">
+            ${p.badge ? `<span class="badge ${esc(p.badge.toLowerCase())}">${esc(p.badge)}</span>` : ''}
+            ${soldOut ? `<div class="soldout-overlay">${p.ended ? 'Sale ended' : 'SOLD OUT'}</div>` : ''}
+            <img src="${esc(p.front)}" class="front" alt="${esc(p.name)} Front">
+            <img src="${esc(p.back)}" class="back" alt="${esc(p.name)} Back">
+            ${p.limitedUntil && !p.ended ? `<span class="pill pill--sm limited-pill limited-pill--card"><span class="limited-full">Limited · until ${p.limitedUntil}</span><span class="limited-short">Until ${p.limitedUntil.replace(/^\d{4}\.\s*/, '')}</span></span>` : ''}
+          </div>
+          <div class="product-info">
+            <div class="name">${esc(p.name)}</div>
+            <div class="sub">${esc(p.subtitle)}</div>
+            <div class="price">${GOF.won(p.price)}</div>
+          </div>`;
+        card.addEventListener('click', () => openProduct(p.id));
+        grid.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.filters button').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      currentCat = b.dataset.cat;
+      renderGrid();
+    }));
+    document.getElementById('sort').addEventListener('change', renderGrid);
+
+   
+    function renderStoreNotice() {
+      const el = document.getElementById('storeNotice');
+      if (INTL) {
+        el.hidden = false;
+        el.innerHTML = `${esc(INTL.notice)} <a href="${esc(INTL.storeUrl)}" target="_blank" rel="noopener">MUSINSA Global</a>${esc(INTL.noticeTail || '.')}`;
+        return;
+      }
+      el.hidden = !GOF_STORE.notice;
+      el.innerHTML = esc(GOF_STORE.notice).replace('MUSINSA Store', '<a href="https://www.musinsa.com/brand/graphicsoverfit/products?categoryCode=001001&amp;gf=A" target="_blank" rel="noopener">MUSINSA Store</a>');
+    }
+
+   
+    const modal = document.getElementById('productModal');
+    let cur = { product: null, color: null, size: null, qty: 1, images: [], index: 0 };
+
+    function openProduct(id) {
+      const p = GOF.findProduct(id);
+      if (!p) return;
+      const firstColor = GOF.colorsOf(p).find(c => !GOF.isSoldOut(p, c)) || GOF.colorsOf(p)[0];  
+      cur = { product: p, color: firstColor, size: null, qty: 1, images: [], index: 0 };
+      document.getElementById('buyTitle').textContent = p.name;
+      document.getElementById('buySub').textContent = p.subtitle;
+      document.getElementById('buyPrice').textContent = GOF.won(p.price);
+      const ln = document.getElementById('limitedNote');
+      ln.innerHTML = !p.limitedUntil ? ''
+        : p.ended ? `<span class="pill pill--sm limited-pill">Limited sale ended</span><span class="limited-text">This limited edition ended its sale on ${esc(p.limitedUntil)}.</span>`
+        : `<span class="pill pill--sm limited-pill">Limited · until ${esc(p.limitedUntil)}</span><span class="limited-text">This limited edition will no longer be sold after ${esc(p.limitedUntil)}. Get it before then.</span>`;
+      ln.style.display = p.limitedUntil ? '' : 'none';
+      document.getElementById('qtyView').textContent = '1';
+      document.getElementById('optError').textContent = '';
+      const ml = document.getElementById('musinsaLink');
+      ml.href = p.musinsaNo ? 'https://www.musinsa.com/products/' + p.musinsaNo : '#';
+      ml.style.display = p.musinsaNo && !INTL ? '' : 'none';
+      if (!INTL) {
+        document.getElementById('accAddr').textContent = GOF_CONFIG.RETURN_ADDRESS;
+        document.getElementById('accMail').textContent = GOF_CONFIG.SUPPORT_EMAIL;
+      }
+      document.getElementById('noticeAcc').open = false;
+      renderNotice(p);
+      updateTotal();
+      renderColors();
+      selectColor(cur.color);
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    function renderColors() {
+      const p = cur.product;
+      const colors = GOF.colorsOf(p);
+      const block = document.getElementById('colorBlock');
+      const wrap = document.getElementById('colorChips');
+      wrap.innerHTML = '';
+      block.style.display = colors.length > 1 ? '' : 'none';
+      colors.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip color' + (GOF.isSoldOut(p, c) ? ' soldout' : '');
+        btn.dataset.color = c;
+        btn.innerHTML = `<span class="swatch" style="background:${GOF.swatch(c)}"></span>${esc(GOF.colorLabel(c))}`;
+        btn.addEventListener('click', () => { if (!GOF.isSoldOut(p, c)) selectColor(c); });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function selectColor(color) {
+      const p = cur.product;
+      cur.color = color;
+      cur.size = null;
+      document.querySelectorAll('#colorChips .chip').forEach(b => b.classList.toggle('active', b.dataset.color === color));
+     
+      const wrap = document.getElementById('sizeChips');
+      wrap.innerHTML = '';
+      p.sizes.forEach(s => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const so = !INTL && GOF.isSoldOut(p, color, s);  
+        btn.className = 'chip' + (so ? ' soldout' : '');
+        btn.textContent = s;
+        btn.addEventListener('click', () => {
+          if (so || INTL) return;
+          cur.size = s;
+          document.getElementById('optError').textContent = '';
+          document.querySelectorAll('#sizeChips .chip').forEach(b => b.classList.toggle('active', b === btn));
+        });
+        wrap.appendChild(btn);
+      });
+      updateBuyButtons();
+     
+      cur.images = GOF.imagesOf(p, color);
+      cur.index = 0;
+      document.getElementById('buyDesc').innerHTML = GOF.descOf(p, color);
+      renderDetail(p);
+      updateImage();
+      renderThumbs();
+    }
+
+   
+    const LANG_LABEL = { ko: 'Korean', en: 'English', ja: '日本語', zh: '中文' };
+    let detailLang = window.GOF_LANG || 'ko';
+    function renderDetail(p) {
+      const wrap = document.getElementById('detailWrap');
+      const bar = document.getElementById('langBar');
+      const img = document.getElementById('detailImg');
+      const d = (p.detail && typeof p.detail === 'object') ? p.detail : (p.detail ? { ko: p.detail } : null);
+      if (!d) { wrap.classList.add('empty'); img.src = ''; bar.innerHTML = ''; return; }
+      wrap.classList.remove('empty');
+      const langs = ['ko', 'en', 'ja', 'zh'].filter(l => d[l]);
+      if (!d[detailLang]) detailLang = 'ko';
+      bar.innerHTML = '';
+      if (langs.length > 1) langs.forEach(l => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = LANG_LABEL[l]; b.lang = l;
+        if (l === detailLang) b.classList.add('active');
+        b.addEventListener('click', () => { detailLang = l; renderDetail(p); });
+        bar.appendChild(b);
+      });
+      img.src = d[detailLang];
+    }
+
+    function updateImage() {
+      document.getElementById('modalImage').src = cur.images[cur.index];
+      document.querySelectorAll('#thumbnailList img').forEach((img, i) => img.classList.toggle('active', i === cur.index));
+      const dots = document.getElementById('dotIndicators');
+      dots.innerHTML = '';
+      cur.images.forEach((_, i) => {
+        const d = document.createElement('span');
+        if (i === cur.index) d.classList.add('active');
+        dots.appendChild(d);
+      });
+    }
+    function renderThumbs() {
+      const c = document.getElementById('thumbnailList');
+      c.innerHTML = '';
+      cur.images.forEach((src, i) => {
+        const t = document.createElement('img');
+        t.src = src;
+        t.alt = 'Thumbnail ' + (i + 1);
+        if (i === cur.index) t.classList.add('active');
+        t.addEventListener('click', () => { cur.index = i; updateImage(); });
+        c.appendChild(t);
+      });
+    }
+    function nextImage() { cur.index = (cur.index + 1) % cur.images.length; updateImage(); }
+    function prevImage() { cur.index = (cur.index - 1 + cur.images.length) % cur.images.length; updateImage(); }
+
+    function changeQty(d) {
+      cur.qty = Math.min(10, Math.max(1, cur.qty + d));
+      document.getElementById('qtyView').textContent = String(cur.qty);
+      updateTotal();
+    }
+    function updateTotal() {
+      document.getElementById('buyTotal').textContent = GOF.won(cur.product.price * cur.qty) + (cur.qty > 1 ? ' (' + cur.qty + ')' : '');
+    }
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+   
+    function renderNotice(p) {
+      const v = (x, label) => x ? esc(x) : `<span class="ph">[${label} required]</span>`;
+      const biz = window.GOF_BUSINESS || {};
+      const rows = [
+        ['Material', v(p.material || GOF_NOTICE.material, 'Material').replace(/ \((.+)\)$/, '<br><span style="color:#888">($1)</span>')],
+        ['Color', esc(GOF.colorsOf(p).map(GOF.colorLabel).join(', '))],
+        ['Sizes', esc(p.sizes.join(' / ')) + '<br><span style="color:#888">(See the size chart in the detail image for measurements)</span>'],
+        ['Manufacturer', v(GOF_NOTICE.maker, 'Manufacturer')],
+        ['Country of origin', v(GOF_NOTICE.origin, 'Country of origin')],
+        ['Care instructions', v(GOF_NOTICE.washing, 'Care instructions')],
+        ['Warranty', v(GOF_NOTICE.warranty, 'Warranty')],
+        ['Customer service contact', (biz.company ? esc(biz.company) : '<span class="ph">[Company name required]</span>') + ' · ' + (biz.phone ? esc(biz.phone) : '<span class="ph">[Phone number required]</span>')],
+      ];
+      if (INTL) rows.splice(6);  
+      document.getElementById('noticeTable').innerHTML = rows.map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');
+    }
+
+   
+    async function copyProductLink() {
+      const url = location.origin + location.pathname + '?p=' + encodeURIComponent(cur.product.id);
+      try { await navigator.clipboard.writeText(url); showToast('Link copied'); }
+      catch (e) { prompt('Copy the link below', url); }
+    }
+
+   
+    function updateBuyButtons() {
+      if (INTL) return;
+      const so = GOF.isSoldOut(cur.product, cur.color);
+      const bc = document.getElementById('btnCart'), bb = document.getElementById('btnBuy');
+      bc.disabled = so; bb.disabled = so;
+      bb.textContent = cur.product.ended ? 'Sale ended' : so ? 'SOLD OUT' : 'Buy now';
+      document.getElementById('optError').textContent = cur.product.ended ? 'This product is no longer on sale.' : so ? 'Sold out.' : '';
+    }
+
+    function addToCart(goCheckout) {
+      if (INTL || GOF.isSoldOut(cur.product, cur.color)) return;
+      if (!cur.size) {
+        const chips = document.getElementById('sizeChips');
+        chips.classList.remove('shake'); void chips.offsetWidth; chips.classList.add('shake');
+        document.getElementById('optError').textContent = 'Please select a size.';
+        return;
+      }
+      Cart.add(cur.product.id, cur.color, cur.size, cur.qty);
+      if (goCheckout) { location.href = '../../Shop/checkout.html'; return; }
+      showToast(`Added to cart <a href="../../Shop/checkout.html">View →</a>`);
+    }
+
+    let toastTimer;
+    function showToast(html) {
+      const t = document.getElementById('toast');
+      t.innerHTML = html;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+   
+    let startX = 0, swipeStarted = false;
+    const imgArea = document.querySelector('.modal-image-area');
+    imgArea.addEventListener('touchstart', e => { startX = e.touches[0].clientX; swipeStarted = true; }, { passive: true });
+    imgArea.addEventListener('touchend', e => {
+      if (!swipeStarted) return; swipeStarted = false;
+      const diff = startX - e.changedTouches[0].clientX;
+      if (Math.abs(diff) > 50) { diff > 0 ? nextImage() : prevImage(); }
+    });
+
+    modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', e => {
+      if (!modal.classList.contains('open')) return;
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'ArrowRight') nextImage();
+      if (e.key === 'ArrowLeft') prevImage();
+    });
+
+   
+   
+    GOF.ready.then(() => {
+      renderGrid();
+      renderStoreNotice();
+      const qp = new URLSearchParams(location.search).get('p');
+      if (qp) openProduct(qp);
+    });
+    document.addEventListener('gof:products', () => { renderGrid(); renderStoreNotice(); });
+  </script>
+  <script src="../../assets/site.js"></script>
+</body>
+</html>

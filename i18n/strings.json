@@ -1,0 +1,852 @@
+{
+ "_about": "영문 · 일본어 페이지의 번역 사전. phrases = 태그나 코드가 섞인 구절(원문 그대로 일치), segments = 한국어 한 덩어리(앞의 들여쓰기와 • 는 빼고 적는다), pages = 특정 페이지에서만 다르게 옮길 때. 고친 뒤 python3 tools/build-i18n.py",
+ "phrases": {
+  "브랜드 스토어의 배송비는 무료입니다.": {
+   "en": "International orders are placed through MUSINSA Global, and shipping fees are calculated at its checkout. Shipping within Korea from the brand store is free.",
+   "ja": "海外からのご注文はMUSINSA Globalで承り、送料は同ストアの購入手続きで計算されます。韓国国内のブランドストアは送料無料です。"
+  },
+  "단순 변심으로 인한 교환·반품은 왕복 배송비 6,000원을 고객님이 부담합니다. <a href=\"./Shop/return.html\">교환·반품 접수</a> 페이지에서 주문번호와 연락처로 신청할 수 있습니다.": {
+   "en": "Orders placed through MUSINSA Global follow its exchange and return policy. Please request an exchange or return from your MUSINSA Global order page.",
+   "ja": "MUSINSA Globalでのご注文は、同ストアの交換・返品規定に従います。交換・返品はMUSINSA Globalの注文ページからお申し込みください。"
+  },
+  "네. <a href=\"https://www.musinsa.com/brand/graphicsoverfit/products?categoryCode=001001&gf=A\" target=\"_blank\" rel=\"noopener\">MUSINSA Store</a>에서도 같은 제품을 만날 수 있습니다. 재고는 브랜드 스토어와 함께 관리됩니다.": {
+   "en": "Yes. The same products are available at <a href=\"https://www.musinsa.com/brand/graphicsoverfit/products?categoryCode=001001&gf=A\" target=\"_blank\" rel=\"noopener\">MUSINSA Store</a> in Korea and at MUSINSA Global for Japan and the USA.",
+   "ja": "はい。韓国の<a href=\"https://www.musinsa.com/brand/graphicsoverfit/products?categoryCode=001001&gf=A\" target=\"_blank\" rel=\"noopener\">MUSINSA Store</a>、そして日本・アメリカ向けのMUSINSA Globalで同じ商品をお求めいただけます。"
+  },
+  "MUSINSA Global <a href=\"https://global.musinsa.com/jp/brands/graphicsoverfit\" target=\"_blank\" rel=\"noopener\">일본</a> · <a href=\"https://global.musinsa.com/us/brands/graphicsoverfit\" target=\"_blank\" rel=\"noopener\">미국</a>에서 구매할 수 있습니다.": {
+   "en": "Yes. You can order from MUSINSA Global <a href=\"https://global.musinsa.com/jp/brands/graphicsoverfit\" target=\"_blank\" rel=\"noopener\">Japan</a> · <a href=\"https://global.musinsa.com/us/brands/graphicsoverfit\" target=\"_blank\" rel=\"noopener\">USA</a>.",
+   "ja": "はい。MUSINSA Global <a href=\"https://global.musinsa.com/jp/brands/graphicsoverfit\" target=\"_blank\" rel=\"noopener\">日本</a> · <a href=\"https://global.musinsa.com/us/brands/graphicsoverfit\" target=\"_blank\" rel=\"noopener\">アメリカ</a>でご購入いただけます。"
+  },
+  "한정 판매 · ${p.limitedUntil} 종료 예정": {
+   "en": "Limited · until ${p.limitedUntil}",
+   "ja": "限定販売 · ${p.limitedUntil} まで"
+  },
+  "한정 · ${p.limitedUntil.replace(/^\\d{4}\\.\\s*/, '')} 종료": {
+   "en": "Until ${p.limitedUntil.replace(/^\\d{4}\\.\\s*/, '')}",
+   "ja": "${p.limitedUntil.replace(/^\\d{4}\\.\\s*/, '')} まで"
+  },
+  "한정 판매 · ${esc(p.limitedUntil)} 종료 예정": {
+   "en": "Limited · until ${esc(p.limitedUntil)}",
+   "ja": "限定販売 · ${esc(p.limitedUntil)} まで"
+  },
+  "이 제품은 한정판으로 ${esc(p.limitedUntil)}에 판매가 종료되었습니다.": {
+   "en": "This limited edition ended its sale on ${esc(p.limitedUntil)}.",
+   "ja": "この商品は限定版のため、${esc(p.limitedUntil)} に販売を終了しました。"
+  },
+  "이 제품은 한정판으로 ${esc(p.limitedUntil)} 이후에는 판매가 중단됩니다. 그 전에 만나 보세요.": {
+   "en": "This limited edition will no longer be sold after ${esc(p.limitedUntil)}. Get it before then.",
+   "ja": "この商品は限定版のため、${esc(p.limitedUntil)} 以降は販売を終了します。お早めにどうぞ。"
+  }
+ },
+ "pages": {},
+ "segments": {
+  "닫기": {
+   "en": "Close",
+   "ja": "閉じる"
+  },
+  "이전": {
+   "en": "Prev",
+   "ja": "前へ"
+  },
+  "다음": {
+   "en": "Next",
+   "ja": "次へ"
+  },
+  "앞면": {
+   "en": "Front",
+   "ja": "フロント"
+  },
+  "뒷면": {
+   "en": "Back",
+   "ja": "バック"
+  },
+  "사이즈": {
+   "en": "Size",
+   "ja": "サイズ"
+  },
+  "준비중": {
+   "en": "Coming soon",
+   "ja": "準備中"
+  },
+  "- 준비중": {
+   "en": "- Coming soon",
+   "ja": "- 準備中"
+  },
+  "확대 이미지": {
+   "en": "Enlarged image",
+   "ja": "拡大画像"
+  },
+  "브랜드 스토어에서 구매 ↗": {
+   "en": "View in brand store ↗",
+   "ja": "ブランドストアで見る ↗"
+  },
+  "오버핏 실루엣과 감각적인 그래픽 디자인": {
+   "en": "Oversized silhouette with bold graphic design",
+   "ja": "オーバーフィットシルエットと感覚的なグラフィックデザイン"
+  },
+  "Unisex 디자인으로 누구나 편하게 착용": {
+   "en": "Unisex design, easy for anyone to wear",
+   "ja": "ユニセックスデザインで誰でも気軽に着用可能"
+  },
+  "200G 이상 중량의 20수 싱글원단 사용": {
+   "en": "Heavyweight 20s single jersey, 200 g or more",
+   "ja": "200g以上の20番手シングル天竺を使用"
+  },
+  "덴타, 덤블 가공으로 원단 수축 최소화": {
+   "en": "Tenter and tumble finishing to minimize shrinkage",
+   "ja": "テンター・タンブラー加工で生地の縮みを最小限に"
+  },
+  "넥 라인 늘어남 방지를 위한 테이핑 처리": {
+   "en": "Taped neckline to keep its shape",
+   "ja": "首元の伸びを防ぐテーピング仕様"
+  },
+  "그래픽스 오버핏의 고품질 전사 / 나염 프린팅": {
+   "en": "High-quality transfer / screen printing by Graphics Overfit",
+   "ja": "Graphics Overfitの高品質な転写 / シルクスクリーンプリント"
+  },
+  "그래픽스오버핏은 무신사 입점 브랜드로, 감각적인 그래픽과 오버핏 실루엣의 스트릿 캐주얼을 제안합니다. 룩북과 브랜드 문화를 만나보세요": {
+   "en": "Graphics Overfit is a Korean streetwear brand available on MUSINSA, known for bold graphics and oversized silhouettes. Explore the lookbook and the brand.",
+   "ja": "Graphics Overfitは、感覚的なグラフィックとオーバーフィットシルエットを提案する韓国発のストリートカジュアルブランドです。ルックブックとブランドの世界をご覧ください。"
+  },
+  "그래픽스오버핏, graphics overfit, 오버핏, 오버사이즈, 그래픽티셔츠, 그래픽 티셔츠, 스트리트웨어, 스트릿패션, 반팔티, 반팔 티셔츠, 티셔츠 브랜드, 유니섹스 패션, 캐주얼웨어, 패션 브랜드, 룩북, lookbook, 무신사, musinsa, 무신사 스토어, 여름 코디, 남자 티셔츠, 여자 티셔츠, 데일리룩, 트렌디 패션": {
+   "en": "Graphics Overfit, oversized tee, graphic t-shirt, Korean streetwear, K-fashion, unisex fashion, lookbook, MUSINSA, MUSINSA Global",
+   "ja": "Graphics Overfit, グラフィックスオーバーフィット, オーバーサイズ, グラフィックTシャツ, 韓国ストリート, 韓国ファッション, ユニセックス, ルックブック, MUSINSA, ムシンサ"
+  },
+  "Graphics Overfit | 그래픽스 오버핏": {
+   "en": "Graphics Overfit | Korean graphic streetwear",
+   "ja": "Graphics Overfit | グラフィックスオーバーフィット"
+  },
+  "유니크한 그래픽과 오버핏 실루엣이 만난 스트릿 아트 패션 브랜드. 룩북과 브랜드 문화를 지금 만나보세요.": {
+   "en": "A street art fashion brand where unique graphics meet oversized silhouettes. Explore the lookbook and the brand.",
+   "ja": "ユニークなグラフィックとオーバーフィットシルエットが出会うストリートアートファッションブランド。ルックブックとブランドの世界をご覧ください。"
+  },
+  "유니크한 그래픽과 오버핏이 만나 스트릿 아트 패션 브랜드. 룩북과 브랜드 문화를 지금 만나보세요.": {
+   "en": "A street art fashion brand where unique graphics meet oversized silhouettes. Explore the lookbook and the brand.",
+   "ja": "ユニークなグラフィックとオーバーフィットシルエットが出会うストリートアートファッションブランド。ルックブックとブランドの世界をご覧ください。"
+  },
+  "오늘 하루 보지 않기": {
+   "en": "Don’t show again today",
+   "ja": "今日は表示しない"
+  },
+  "독창적인 그래픽. 자유로운 일상.": {
+   "en": "Original graphics. Everyday freedom.",
+   "ja": "独創的なグラフィック。自由な日常。"
+  },
+  "그래픽에서 시작되는 오버핏 스트리트웨어.": {
+   "en": "Oversized streetwear that starts with a graphic.",
+   "ja": "グラフィックから始まるオーバーフィットストリートウェア。"
+  },
+  "브랜드 스토어": {
+   "en": "Brand store",
+   "ja": "ブランドストア"
+  },
+  "브랜드 이야기": {
+   "en": "Brand story",
+   "ja": "ブランドストーリー"
+  },
+  "Graphics Overfit 아트워크": {
+   "en": "Graphics Overfit artwork",
+   "ja": "Graphics Overfit アートワーク"
+  },
+  "“옷을 넘어,": {
+   "en": "“More than clothing,",
+   "ja": "“服を超えて、"
+  },
+  "나를 표현하는 방식.”": {
+   "en": "a way to express yourself.”",
+   "ja": "自分を表現する方法。”"
+  },
+  "정해진 틀 밖으로. 나만의 감각으로. 그림 한 장이 이야기의 시작이 되고, 당신이 입는 순간 새로운 이야기가 됩니다.": {
+   "en": "Outside the frame, in your own way. One drawing starts a story, and the moment you wear it, it becomes a new one.",
+   "ja": "決まった枠の外へ。自分だけの感覚で。一枚の絵が物語の始まりになり、あなたが着た瞬間、新しい物語になります。"
+  },
+  "지금 만날 수 있는 그래픽.": {
+   "en": "Graphics you can wear now.",
+   "ja": "いま出会えるグラフィック。"
+  },
+  "ESSENTIAL logo가 디자인된 티셔츠": {
+   "en": "Tee with the ESSENTIAL logo",
+   "ja": "ESSENTIALロゴをデザインしたTシャツ"
+  },
+  "시그니처 캐릭터 그래픽이 디자인된 티셔츠": {
+   "en": "Tee with our signature character graphic",
+   "ja": "シグネチャーキャラクターのグラフィックTシャツ"
+  },
+  "레드 포인트와 SPIRIT 그래픽이 디자인된 티셔츠": {
+   "en": "Tee with a red accent and the SPIRIT graphic",
+   "ja": "レッドのアクセントとSPIRITグラフィックのTシャツ"
+  },
+  "세 가지 컬렉션.": {
+   "en": "Three collections.",
+   "ja": "3つのコレクション。"
+  },
+  "새로 나온 것, 한정으로 나온 것, 곧 나올 것. 그래픽스 오버핏의 지금을 차례로 만나보세요.": {
+   "en": "What’s new, what’s limited, what’s next. See where Graphics Overfit is now, one by one.",
+   "ja": "新作、限定、そしてこれから。Graphics Overfitのいまを順にご覧ください。"
+  },
+  "매일 입는 로고.": {
+   "en": "A logo for every day.",
+   "ja": "毎日着るロゴ。"
+  },
+  "Brush Typography Logo TEE, ESSENTIAL LOGO TEE. 그래픽스 오버핏의 기본이 되는 로고 티셔츠.": {
+   "en": "Brush Typography Logo TEE, ESSENTIAL LOGO TEE. The logo tees at the core of Graphics Overfit.",
+   "ja": "Brush Typography Logo TEE、ESSENTIAL LOGO TEE。Graphics Overfitの基本となるロゴTシャツ。"
+  },
+  "New Arrivals 보기 ↗": {
+   "en": "View New Arrivals ↗",
+   "ja": "New Arrivalsを見る ↗"
+  },
+  "그림이 옷이 되는 순간.": {
+   "en": "When a drawing becomes clothing.",
+   "ja": "絵が服になる瞬間。"
+  },
+  "Golden Youth, Pure Youth, SPIRIT. 시그니처 캐릭터와 그래픽을 담은 아트워크 티셔츠.": {
+   "en": "Golden Youth, Pure Youth, SPIRIT. Artwork tees featuring our signature characters and graphics.",
+   "ja": "Golden Youth、Pure Youth、SPIRIT。シグネチャーキャラクターとグラフィックを載せたアートワークTシャツ。"
+  },
+  "Limited Edition 보기 ↗": {
+   "en": "View Limited Edition ↗",
+   "ja": "Limited Editionを見る ↗"
+  },
+  "다음 시즌이 옵니다.": {
+   "en": "The next season is coming.",
+   "ja": "次のシーズンがやってきます。"
+  },
+  "여름 티셔츠부터 가을 롱슬리브, 겨울 후디까지. 2027 Collection.": {
+   "en": "From summer tees to fall long sleeves and winter hoodies. 2027 Collection.",
+   "ja": "夏のTシャツから秋のロングスリーブ、冬のフーディまで。2027 Collection."
+  },
+  "Upcoming Collection 보기 ↗": {
+   "en": "View Upcoming Collection ↗",
+   "ja": "Upcoming Collectionを見る ↗"
+  },
+  "같은 옷,": {
+   "en": "Same clothes,",
+   "ja": "同じ服、"
+  },
+  "저마다 다른 이야기.": {
+   "en": "different stories.",
+   "ja": "それぞれの物語。"
+  },
+  "우리의 그래픽은 당신의 일상에서 완성됩니다. 큐레이터들이 입은 그래픽스 오버핏.": {
+   "en": "Our graphics are completed in your everyday life. Graphics Overfit, as worn by our curators.",
+   "ja": "私たちのグラフィックは、あなたの日常で完成します。キュレーターたちが着たGraphics Overfit。"
+  },
+  "전체 룩북 보기 ↗": {
+   "en": "View the full lookbook ↗",
+   "ja": "ルックブックをすべて見る ↗"
+  },
+  "Model Collection은 준비 중입니다.": {
+   "en": "Model Collection is coming soon.",
+   "ja": "Model Collectionは準備中です。"
+  },
+  "D.__.J2 룩북": {
+   "en": "D.__.J2 lookbook",
+   "ja": "D.__.J2 ルックブック"
+  },
+  "DAE 룩북": {
+   "en": "DAE lookbook",
+   "ja": "DAE ルックブック"
+  },
+  "YUIL 룩북": {
+   "en": "YUIL lookbook",
+   "ja": "YUIL ルックブック"
+  },
+  "Curator 룩북": {
+   "en": "Curator lookbook",
+   "ja": "Curator ルックブック"
+  },
+  "구매 안내": {
+   "en": "How to buy",
+   "ja": "ご購入案内"
+  },
+  "주문 전에": {
+   "en": "Before you order,",
+   "ja": "ご注文の前に、"
+  },
+  "자주 묻는 것.": {
+   "en": "common questions.",
+   "ja": "よくある質問。"
+  },
+  "브랜드 스토어에서 주문하기 전에 확인해 주세요.": {
+   "en": "Please read this before you order.",
+   "ja": "ご注文の前にご確認ください。"
+  },
+  "배송비는 얼마인가요?": {
+   "en": "How much is shipping?",
+   "ja": "送料はいくらですか？"
+  },
+  "교환·반품은 어떻게 하나요?": {
+   "en": "How do exchanges and returns work?",
+   "ja": "交換・返品はどうすればいいですか？"
+  },
+  "무신사에서도 살 수 있나요?": {
+   "en": "Is it also available on MUSINSA?",
+   "ja": "MUSINSAでも購入できますか？"
+  },
+  "해외에서도 구매할 수 있나요?": {
+   "en": "Can I order from outside Korea?",
+   "ja": "海外からも購入できますか？"
+  },
+  "새로 나온 그래픽스 오버핏. 매일 입는 로고 티셔츠.": {
+   "en": "New from Graphics Overfit. Logo tees for every day.",
+   "ja": "Graphics Overfitの新作。毎日着るロゴTシャツ。"
+  },
+  "Brush Typography Logo가 디자인된 티셔츠": {
+   "en": "Tee with the Brush Typography Logo",
+   "ja": "Brush TypographyロゴをデザインしたTシャツ"
+  },
+  "Brush Typography logo가 디자인된 티셔츠": {
+   "en": "Tee with the Brush Typography logo",
+   "ja": "Brush TypographyロゴをデザインしたTシャツ"
+  },
+  "어디서든 돋보이는 유니크한 디자인": {
+   "en": "A unique design that stands out anywhere",
+   "ja": "どこでも目を引くユニークなデザイン"
+  },
+  "아이스그레이 색상의 ESSENTIAL LOGO가": {
+   "en": "ESSENTIAL LOGO in ice gray",
+   "ja": "アイスグレーのESSENTIAL LOGOを"
+  },
+  "디자인된 티셔츠": {
+   "en": "printed on the tee",
+   "ja": "デザインしたTシャツ"
+  },
+  "아이스 그레이 색상의 ESSENTIAL logo가": {
+   "en": "ESSENTIAL logo in ice gray",
+   "ja": "アイスグレーのESSENTIALロゴを"
+  },
+  "디자인된 화이트 티셔츠": {
+   "en": "on a white tee",
+   "ja": "デザインしたホワイトTシャツ"
+  },
+  "차콜그레이 색상의 ESSENTIAL LOGO가": {
+   "en": "ESSENTIAL LOGO in charcoal gray",
+   "ja": "チャコールグレーのESSENTIAL LOGOを"
+  },
+  "차콜 그레이 색상의 ESSENTIAL logo가 디자인된 블랙 티셔츠": {
+   "en": "Black tee with the ESSENTIAL logo in charcoal gray",
+   "ja": "チャコールグレーのESSENTIALロゴをデザインしたブラックTシャツ"
+  },
+  "시그니처 캐릭터와 그래픽을 담은 아트워크 티셔츠.": {
+   "en": "Artwork tees featuring our signature characters and graphics.",
+   "ja": "シグネチャーキャラクターとグラフィックを載せたアートワークTシャツ。"
+  },
+  "시그니처 캐릭터 그래픽이 디자인된 한정판": {
+   "en": "Signature character graphic, limited-edition",
+   "ja": "シグネチャーキャラクターグラフィックの限定"
+  },
+  "컬렉션": {
+   "en": "collection",
+   "ja": "コレクション"
+  },
+  "레드 포인트 라벨과 스피릿 그래픽이 디자인된": {
+   "en": "Red accent label and SPIRIT graphic,",
+   "ja": "レッドのポイントラベルとSPIRITグラフィックの"
+  },
+  "한정판 컬렉션": {
+   "en": "limited-edition collection",
+   "ja": "限定コレクション"
+  },
+  "레드 포인트와 SPIRIT 그래픽이 디자인된": {
+   "en": "Red accent and SPIRIT graphic",
+   "ja": "レッドのアクセントとSPIRITグラフィックの"
+  },
+  "티셔츠": {
+   "en": "tee",
+   "ja": "Tシャツ"
+  },
+  "곧 만날 수 있는 다음 시즌.": {
+   "en": "The next season, coming soon.",
+   "ja": "まもなく出会える次のシーズン。"
+  },
+  "여름부터 겨울까지, 2027 시즌이 곧 공개됩니다.": {
+   "en": "From summer to winter, the 2027 season will be unveiled soon.",
+   "ja": "夏から冬まで、2027シーズンをまもなく公開します。"
+  },
+  "2027 여름 시즌 출시 예정 제품입니다.": {
+   "en": "Scheduled for release in summer 2027.",
+   "ja": "2027年夏シーズン発売予定の商品です。"
+  },
+  "앞면 WEAR YOUR GRAPHICS. 레터링 프린트": {
+   "en": "WEAR YOUR GRAPHICS. lettering print on the front",
+   "ja": "フロントにWEAR YOUR GRAPHICS.のレタリングプリント"
+  },
+  "· 뒷면 무지": {
+   "en": "· plain back",
+   "ja": "· バックは無地"
+  },
+  "오버사이즈 핏 · 3색 (화이트 / 블랙 / 헤더 그레이)": {
+   "en": "Oversized fit · 3 colors (White / Black / Heather Gray)",
+   "ja": "オーバーサイズフィット · 3色（ホワイト / ブラック / ヘザーグレー）"
+  },
+  "가격·옵션은 출시 시 공개됩니다.": {
+   "en": "Price and options will be announced at release.",
+   "ja": "価格・オプションは発売時に公開します。"
+  },
+  "WEAR YOUR GRAPHICS TEE 화이트 앞면": {
+   "en": "WEAR YOUR GRAPHICS TEE, white, front",
+   "ja": "WEAR YOUR GRAPHICS TEE ホワイト フロント"
+  },
+  "WEAR YOUR GRAPHICS TEE 화이트 뒷면": {
+   "en": "WEAR YOUR GRAPHICS TEE, white, back",
+   "ja": "WEAR YOUR GRAPHICS TEE ホワイト バック"
+  },
+  "2027 여름 시즌 출시 예정 · 3색": {
+   "en": "Coming summer 2027 · 3 colors",
+   "ja": "2027年夏発売予定 · 3色"
+  },
+  "2027 여름 시즌 출시 예정 · 한정 수량": {
+   "en": "Coming summer 2027 · Limited quantity",
+   "ja": "2027年夏発売予定 · 数量限定"
+  },
+  "앞면 그래피티 로고 + 뒷면 풀 아트워크 프린트": {
+   "en": "Graffiti logo on the front + full artwork print on the back",
+   "ja": "フロントにグラフィティロゴ + バックにフルアートワークプリント"
+  },
+  "오버사이즈 핏 · 블랙": {
+   "en": "Oversized fit · Black",
+   "ja": "オーバーサイズフィット · ブラック"
+  },
+  "방독면을 쓴 라이터, 와일드스타일 레터링,": {
+   "en": "A writer in a gas mask, wildstyle lettering,",
+   "ja": "ガスマスクをつけたライター、ワイルドスタイルのレタリング、"
+  },
+  "그리고 WEAR YOUR GRAPHICS.": {
+   "en": "and WEAR YOUR GRAPHICS.",
+   "ja": "そしてWEAR YOUR GRAPHICS."
+  },
+  "뒷면 전체를 채운 오리지널 그래피티 아트워크": {
+   "en": "Original graffiti artwork covering the entire back",
+   "ja": "バック全面を埋めるオリジナルのグラフィティアートワーク"
+  },
+  "Graffiti Logo TEE 앞면": {
+   "en": "Graffiti Logo TEE, front",
+   "ja": "Graffiti Logo TEE フロント"
+  },
+  "Graffiti Logo TEE 뒷면": {
+   "en": "Graffiti Logo TEE, back",
+   "ja": "Graffiti Logo TEE バック"
+  },
+  "앞면 Graphics Overfit FRANCE 로고": {
+   "en": "Graphics Overfit FRANCE logo on the front",
+   "ja": "フロントにGraphics Overfit FRANCEロゴ"
+  },
+  "+ 뒷면 풀 아트워크 프린트": {
+   "en": "+ full artwork print on the back",
+   "ja": "+ バックにフルアートワークプリント"
+  },
+  "오버사이즈 핏 · 베이지": {
+   "en": "Oversized fit · Beige",
+   "ja": "オーバーサイズフィット · ベージュ"
+  },
+  "에펠탑과 파스텔 컬러 블록,": {
+   "en": "The Eiffel Tower and pastel color blocks,",
+   "ja": "エッフェル塔とパステルカラーのブロック、"
+  },
+  "파리의 오후를 담은 일러스트": {
+   "en": "an illustration of an afternoon in Paris",
+   "ja": "パリの午後を描いたイラスト"
+  },
+  "Color Sync FRANCE TEE 앞면": {
+   "en": "Color Sync FRANCE TEE, front",
+   "ja": "Color Sync FRANCE TEE フロント"
+  },
+  "Color Sync FRANCE TEE 뒷면": {
+   "en": "Color Sync FRANCE TEE, back",
+   "ja": "Color Sync FRANCE TEE バック"
+  },
+  "2027 가을 시즌 출시 예정 · 한정 수량": {
+   "en": "Coming fall 2027 · Limited quantity",
+   "ja": "2027年秋発売予定 · 数量限定"
+  },
+  "앞면 왼쪽 가슴 기본 로고": {
+   "en": "Basic logo on the left chest",
+   "ja": "フロント左胸にベーシックロゴ"
+  },
+  "+ 뒷면 하단 아트워크 프린트": {
+   "en": "+ artwork print on the lower back",
+   "ja": "+ バック裾にアートワークプリント"
+  },
+  "롱슬리브 · 화이트 멜란지": {
+   "en": "Long sleeve · White melange",
+   "ja": "ロングスリーブ · ホワイトメランジ"
+  },
+  "벚꽃과 한옥, 남산타워가 어우러진": {
+   "en": "Cherry blossoms, hanok houses and Namsan Tower:",
+   "ja": "桜と韓屋、南山タワーが調和する"
+  },
+  "서울의 봄 풍경": {
+   "en": "a spring scene in Seoul",
+   "ja": "ソウルの春の風景"
+  },
+  "Seoul Blossom Long Sleeve 앞면": {
+   "en": "Seoul Blossom Long Sleeve, front",
+   "ja": "Seoul Blossom Long Sleeve フロント"
+  },
+  "Seoul Blossom Long Sleeve 뒷면": {
+   "en": "Seoul Blossom Long Sleeve, back",
+   "ja": "Seoul Blossom Long Sleeve バック"
+  },
+  "2027 겨울 시즌 출시 예정 제품입니다.": {
+   "en": "Scheduled for release in winter 2027.",
+   "ja": "2027年冬シーズン発売予定の商品です。"
+  },
+  "Brush Typography Logo Hoodie 앞면": {
+   "en": "Brush Typography Logo Hoodie, front",
+   "ja": "Brush Typography Logo Hoodie フロント"
+  },
+  "Brush Typography Logo Hoodie 뒷면": {
+   "en": "Brush Typography Logo Hoodie, back",
+   "ja": "Brush Typography Logo Hoodie バック"
+  },
+  "2027 겨울 시즌 출시 예정": {
+   "en": "Coming winter 2027",
+   "ja": "2027年冬発売予定"
+  },
+  "※ 출시 예정 상품의 디자인·사양·출시 일정은 사전 예고 없이 변경되거나 출시가 취소될 수 있습니다.": {
+   "en": "※ Designs, specifications and release dates of upcoming products may change without notice, and releases may be canceled.",
+   "ja": "※ 発売予定商品のデザイン・仕様・発売日は予告なく変更、または発売中止となる場合があります。"
+  },
+  "모델과 함께한 그래픽스 오버핏 룩북.": {
+   "en": "The Graphics Overfit lookbook, shot with models.",
+   "ja": "モデルと撮影したGraphics Overfitのルックブック。"
+  },
+  "Model Collection 룩북은 준비 중입니다. 먼저 큐레이터들이 입은 그래픽스 오버핏을 만나보세요.": {
+   "en": "The Model Collection lookbook is coming soon. In the meantime, see Graphics Overfit as worn by our curators.",
+   "ja": "Model Collectionのルックブックは準備中です。まずはキュレーターたちが着たGraphics Overfitをご覧ください。"
+  },
+  "Curator Collection 보기": {
+   "en": "View Curator Collection",
+   "ja": "Curator Collectionを見る"
+  },
+  "같은 옷, 저마다 다른 이야기. 사진을 누르면 더 많은 컷과 착용 제품을 볼 수 있습니다.": {
+   "en": "Same clothes, different stories. Tap a photo to see more shots and the product worn.",
+   "ja": "同じ服、それぞれの物語。写真をタップすると、ほかのカットと着用アイテムをご覧いただけます。"
+  },
+  "이전 묶음": {
+   "en": "Previous set",
+   "ja": "前のセット"
+  },
+  "다음 묶음": {
+   "en": "Next set",
+   "ja": "次のセット"
+  },
+  "이전 사진": {
+   "en": "Previous photo",
+   "ja": "前の写真"
+  },
+  "다음 사진": {
+   "en": "Next photo",
+   "ja": "次の写真"
+  },
+  "룩북 사진": {
+   "en": "Lookbook photo",
+   "ja": "ルックブック写真"
+  },
+  "제품명": {
+   "en": "Product name",
+   "ja": "商品名"
+  },
+  "제품설명": {
+   "en": "Product description",
+   "ja": "商品説明"
+  },
+  "제품 보기": {
+   "en": "View product",
+   "ja": "商品を見る"
+  },
+  "새로운 세대의 감성을 담은 스트릿웨어로": {
+   "en": "Streetwear with the sensibility of a new generation:",
+   "ja": "新しい世代の感性を込めたストリートウェア、"
+  },
+  "자유롭고 개성이 넘치는 컬렉션!": {
+   "en": "a free-spirited collection full of character!",
+   "ja": "自由で個性あふれるコレクション！"
+  },
+  "트렌디한 오버핏 실루엣과 그래픽 디자인으로": {
+   "en": "With a trendy oversized silhouette and graphic design,",
+   "ja": "トレンド感のあるオーバーフィットシルエットとグラフィックデザインで、"
+  },
+  "누구나 편하게 착용할 수 있는 스타일,": {
+   "en": "it is a style anyone can wear with ease,",
+   "ja": "誰でも気軽に着られるスタイル。"
+  },
+  "어디서든 돋보이는 유니크한 룩을 연출할 수 있습니다.": {
+   "en": "creating a unique look that stands out anywhere.",
+   "ja": "どこでも目を引くユニークなルックを演出できます。"
+  },
+  "* 모델 : 164cm / 사이즈 M": {
+   "en": "* Model: 164 cm / Size M",
+   "ja": "* モデル：164cm / サイズ M"
+  },
+  "깨끗하고 자연스러운 감성을 담은 스트릿웨어로": {
+   "en": "Streetwear with a clean, natural feel:",
+   "ja": "クリーンでナチュラルな感性を込めたストリートウェア、"
+  },
+  "심플하면서도 세련된 디자인, 여유로운 실루엣, 편안한 착용감으로,": {
+   "en": "With a simple yet refined design, a relaxed silhouette and a comfortable fit,",
+   "ja": "シンプルながら洗練されたデザイン、ゆとりのあるシルエット、快適な着心地で、"
+  },
+  "* 모델 : 163cm / 사이즈 L": {
+   "en": "* Model: 163 cm / Size L",
+   "ja": "* モデル：163cm / サイズ L"
+  },
+  "스피릿 티셔츠는 밀도 높은 16수 코튼 원단으로 제작되어": {
+   "en": "The SPIRIT tee is made from dense 16s cotton,",
+   "ja": "SPIRIT Tシャツは高密度の16番手コットン生地で仕立て、"
+  },
+  "착용감은 부드럽고, 자연스러운 드롭숄더와 여유로운 핏이": {
+   "en": "soft to wear, with a natural drop shoulder and relaxed fit",
+   "ja": "着心地はやわらかく、自然なドロップショルダーとゆとりのあるフィットが"
+  },
+  "스트리트 감성을 극대화합니다.": {
+   "en": "that bring out its street character.",
+   "ja": "ストリート感を最大限に引き出します。"
+  },
+  "뒷면에는 그래픽 아트 들어가 있어 은은한 존재감을 보여주며,": {
+   "en": "Graphic art on the back gives it a quiet presence,",
+   "ja": "バックにはグラフィックアートを配し、さりげない存在感を。"
+  },
+  "앞면은 클래식한 레터링 라벨로 감각적인 디테일을 더했습니다.": {
+   "en": "while a classic lettering label on the front adds a refined detail.",
+   "ja": "フロントにはクラシックなレタリングラベルで感覚的なディテールを加えました。"
+  },
+  "그래픽스 오버핏의 Essential 로고 그래픽 티셔츠와": {
+   "en": "The Graphics Overfit Essential logo graphic tee",
+   "ja": "Graphics OverfitのEssentialロゴグラフィックTシャツと"
+  },
+  "워싱 와이드 데님 팬츠의 조합!": {
+   "en": "paired with washed wide denim pants!",
+   "ja": "ウォッシュドワイドデニムパンツの組み合わせ！"
+  },
+  "루즈한 실루엣과 볼드한 그래픽으로 스트릿 패션을 강조,": {
+   "en": "A loose silhouette and bold graphic emphasize the street look:",
+   "ja": "ルーズなシルエットとボールドなグラフィックでストリートファッションを強調、"
+  },
+  "심플하지만 스트릿 웨어의 정체성이 살아 있는 감각적인 스타일.": {
+   "en": "simple, yet a stylish look true to streetwear.",
+   "ja": "シンプルながらストリートウェアらしさが生きた感覚的なスタイル。"
+  },
+  "* 모델 : 160cm, 46kg / 사이즈 : S": {
+   "en": "* Model: 160 cm, 46 kg / Size: S",
+   "ja": "* モデル：160cm、46kg / サイズ：S"
+  },
+  "Brand store · 무료 배송": {
+   "en": "Brand store · via MUSINSA Global",
+   "ja": "Brand store · MUSINSA Globalで購入"
+  },
+  "전체": {
+   "en": "All",
+   "ja": "すべて"
+  },
+  "정렬": {
+   "en": "Sort",
+   "ja": "並び替え"
+  },
+  "기본순": {
+   "en": "Default",
+   "ja": "おすすめ順"
+  },
+  "낮은 가격순": {
+   "en": "Price: low to high",
+   "ja": "価格の安い順"
+  },
+  "높은 가격순": {
+   "en": "Price: high to low",
+   "ja": "価格の高い順"
+  },
+  "상품 이미지": {
+   "en": "Product image",
+   "ja": "商品画像"
+  },
+  "링크 복사": {
+   "en": "Copy link",
+   "ja": "リンクをコピー"
+  },
+  "수량": {
+   "en": "Quantity",
+   "ja": "数量"
+  },
+  "합계": {
+   "en": "Total",
+   "ja": "合計"
+  },
+  "장바구니 담기": {
+   "en": "Add to cart",
+   "ja": "カートに入れる"
+  },
+  "바로 구매": {
+   "en": "Buy now",
+   "ja": "今すぐ購入"
+  },
+  "무신사에서 후기 보기": {
+   "en": "See reviews on MUSINSA",
+   "ja": "MUSINSAでレビューを見る"
+  },
+  "상품 정보 (상품정보제공고시)": {
+   "en": "Product information",
+   "ja": "商品情報"
+  },
+  "배송 · 교환/반품 안내": {
+   "en": "Shipping & returns",
+   "ja": "配送・返品について"
+  },
+  "상세 설명": {
+   "en": "Details",
+   "ja": "商品詳細"
+  },
+  "이 분류의 상품이 없습니다.": {
+   "en": "No products in this category.",
+   "ja": "このカテゴリーの商品はありません。"
+  },
+  "상품을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.": {
+   "en": "Could not load products. Please refresh in a moment.",
+   "ja": "商品を読み込めませんでした。しばらくしてから再読み込みしてください。"
+  },
+  "판매 종료": {
+   "en": "Sale ended",
+   "ja": "販売終了"
+  },
+  "한정 판매 종료": {
+   "en": "Limited sale ended",
+   "ja": "限定販売終了"
+  },
+  "무신사 스토어": {
+   "en": "MUSINSA Store",
+   "ja": "MUSINSA Store"
+  },
+  "한국어": {
+   "en": "Korean",
+   "ja": "韓国語"
+  },
+  "썸네일": {
+   "en": "Thumbnail",
+   "ja": "サムネイル"
+  },
+  "개)": {
+   "en": ")",
+   "ja": "点)"
+  },
+  "입력]": {
+   "en": "required]",
+   "ja": "未入力]"
+  },
+  "제품 소재": {
+   "en": "Material",
+   "ja": "素材"
+  },
+  "소재": {
+   "en": "Material",
+   "ja": "素材"
+  },
+  "색상": {
+   "en": "Color",
+   "ja": "カラー"
+  },
+  "치수": {
+   "en": "Sizes",
+   "ja": "サイズ"
+  },
+  "(상세 치수는 상세 이미지의 사이즈표 참조)": {
+   "en": "(See the size chart in the detail image for measurements)",
+   "ja": "（詳細な寸法は商品詳細画像のサイズ表をご覧ください）"
+  },
+  "제조자 / 수입자": {
+   "en": "Manufacturer",
+   "ja": "製造者"
+  },
+  "제조자": {
+   "en": "Manufacturer",
+   "ja": "製造者"
+  },
+  "제조국": {
+   "en": "Country of origin",
+   "ja": "製造国"
+  },
+  "세탁 방법 및 취급 시 주의사항": {
+   "en": "Care instructions",
+   "ja": "お手入れ方法・取扱い上の注意"
+  },
+  "세탁 방법": {
+   "en": "Care instructions",
+   "ja": "お手入れ方法"
+  },
+  "품질보증기준": {
+   "en": "Warranty",
+   "ja": "品質保証基準"
+  },
+  "A/S 책임자와 전화번호": {
+   "en": "Customer service contact",
+   "ja": "お問い合わせ先"
+  },
+  "[상호 입력]": {
+   "en": "[Company name required]",
+   "ja": "[会社名 未入力]"
+  },
+  "[전화번호 입력]": {
+   "en": "[Phone number required]",
+   "ja": "[電話番号 未入力]"
+  },
+  "링크를 복사했습니다": {
+   "en": "Link copied",
+   "ja": "リンクをコピーしました"
+  },
+  "아래 링크를 복사하세요": {
+   "en": "Copy the link below",
+   "ja": "下のリンクをコピーしてください"
+  },
+  "판매가 종료된 상품입니다.": {
+   "en": "This product is no longer on sale.",
+   "ja": "販売を終了した商品です。"
+  },
+  "품절된 상품입니다.": {
+   "en": "Sold out.",
+   "ja": "売り切れの商品です。"
+  },
+  "사이즈를 선택해 주세요.": {
+   "en": "Please select a size.",
+   "ja": "サイズを選択してください。"
+  },
+  "장바구니에 담았습니다": {
+   "en": "Added to cart",
+   "ja": "カートに入れました"
+  },
+  "보기 →": {
+   "en": "View →",
+   "ja": "見る →"
+  },
+  "Curator 룩북 1": {
+   "en": "Curator lookbook 1",
+   "ja": "Curator ルックブック 1"
+  },
+  "Curator 룩북 2": {
+   "en": "Curator lookbook 2",
+   "ja": "Curator ルックブック 2"
+  },
+  "Curator 룩북 3": {
+   "en": "Curator lookbook 3",
+   "ja": "Curator ルックブック 3"
+  },
+  "Curator 룩북 4": {
+   "en": "Curator lookbook 4",
+   "ja": "Curator ルックブック 4"
+  },
+  "Curator 룩북 5": {
+   "en": "Curator lookbook 5",
+   "ja": "Curator ルックブック 5"
+  },
+  "Curator 룩북 6": {
+   "en": "Curator lookbook 6",
+   "ja": "Curator ルックブック 6"
+  },
+  "Curator 룩북 7": {
+   "en": "Curator lookbook 7",
+   "ja": "Curator ルックブック 7"
+  },
+  "Curator 룩북 8": {
+   "en": "Curator lookbook 8",
+   "ja": "Curator ルックブック 8"
+  }
+ }
+}
