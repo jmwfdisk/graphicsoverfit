@@ -77,6 +77,8 @@ assets/site.css, site.js                # ★ 공용 스타일·셸 (전 페이�
 Shop/config.js, products.js, cart.js    # ★ 공용 스크립트 (설정·사업자 정보 / 상품 목록 로더 / 장바구니)
 Shop/member.js                          # 회원 로그인 상태 (`GOFMember` — 토큰 보관·API 호출·로그아웃). 회원 기능을 쓰는 페이지만 config.js 다음에 로드
 image/                                  # 루트 공용 이미지 (mainlogo2.png = 메뉴 로고, 슬라이더, 팝업)
+robots.txt, sitemap.xml                 # 검색엔진용. 사이트맵에는 검색에 나와야 할 페이지만(메인·스토어·제품·룩북·약관) — 그런 페이지를 새로 만들면 여기에 추가.
+                                        # 검색에서 뺄 페이지(주문서·결제 결과·로그인·마이페이지·주문 조회·반품·옛 구조 페이지·템플릿)는 robots.txt 가 아니라 각 페이지의 `<meta name="robots" content="noindex">`. `index.html`의 `google-site-verification` 태그는 지우지 말 것
 api/                                    # Cloudflare Worker + D1 (결제·주문·반품 API + 상품 DB + 관리자 페이지). GitHub Pages가 서빙해도 무해
 api/public/admin/                       # 관리자 화면 (Worker가 /admin/ 으로 서빙. index.html·admin.css·admin.js)
 ```

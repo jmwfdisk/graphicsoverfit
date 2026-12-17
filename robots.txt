@@ -1,0 +1,7 @@
+# graphicsoverfit.co.kr
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://graphicsoverfit.co.kr/sitemap.xml
