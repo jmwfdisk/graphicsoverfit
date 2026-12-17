@@ -23,6 +23,7 @@
     ] },
     { name: "Shop", sub: [
       ["BRAND Store", "Shop/Shop.html"],
+      ["주문 조회", "Shop/order.html"],
       ["MUSINSA Store", MUSINSA],
     ] },
   ];
@@ -51,11 +52,12 @@
   </div>
   <a class="capsule nav-brand" href="${ROOT}" aria-label="Graphics Overfit 홈"><img src="${url("image/mainlogo2.png")}" alt=""><span>GRAPHICS OVERFIT</span></a>
   <div class="capsule nav-right">
+    <a class="nav-link nav-member" data-member-link href="${url("Shop/login.html")}">Login</a>
     <a class="nav-link" href="${url("Shop/checkout.html")}" aria-label="장바구니">Cart <span class="cart-badge"></span></a>
     <a class="pill pill--solid pill--sm" href="${url("Shop/Shop.html")}">Brand store</a>
   </div>
 </div>
-<nav class="mobile-menu" id="mobile-menu" aria-label="모바일 메뉴" hidden>${mobile}<p class="label">Brand</p>${a("Brand Culture", STORY)}${a("Instagram", INSTAGRAM)}<p class="label">Coming soon</p><span class="soon">Concept art</span><span class="soon">Design Studio</span></nav>
+<nav class="mobile-menu" id="mobile-menu" aria-label="모바일 메뉴" hidden>${mobile}<p class="label">Member</p><a data-member-link href="${url("Shop/login.html")}">Login</a><p class="label">Brand</p>${a("Brand Culture", STORY)}${a("Instagram", INSTAGRAM)}<p class="label">Coming soon</p><span class="soon">Concept art</span><span class="soon">Design Studio</span></nav>
 <div class="capsule jump" role="group" aria-label="구역 이동"><button type="button" data-jump="1" aria-label="다음 구역">↓</button><button type="button" data-jump="-1" aria-label="이전 구역">↑</button></div>`;
   }
 
@@ -65,7 +67,7 @@
   <div class="footer-top">
     <p class="footer-brand">GRAPHICS<br>OVERFIT<span class="title-dot">.</span></p>
     <div class="footer-cols">
-      <div><p class="label">Shop</p>${a("BRAND Store", "Shop/Shop.html")}${a("MUSINSA Store", MUSINSA)}${a("교환·반품 접수", "Shop/return.html")}</div>
+      <div><p class="label">Shop</p>${a("BRAND Store", "Shop/Shop.html")}${a("MUSINSA Store", MUSINSA)}${a("주문 조회", "Shop/order.html")}${a("교환·반품 접수", "Shop/return.html")}</div>
       <div><p class="label">Explore</p>${a("New Arrivals", "NewTrending/new-arrivals.html")}${a("Limited Edition", "NewTrending/limited-edition.html")}${a("Upcoming Collection", "NewTrending/Upcoming Collection.html")}${a("Model Collection", "look book/Model.html")}${a("Curator Collection", "look book/Curator.html")}</div>
       <div><p class="label">Brand</p>${a("Brand Culture", STORY)}${a("Instagram", INSTAGRAM)}</div>
       <div><p class="label">Coming soon</p><span>Concept art</span><span>Design Studio</span></div>
@@ -77,6 +79,19 @@
   }
 
   if (!headerSlot) return;
+
+  // 로그인 상태면 Login 자리를 My page 로 바꾼다 (토큰이 브라우저에 있는지만 본다. 실제 확인은 마이페이지가 서버에 묻는다)
+  function paintMemberLink() {
+    let on = false;
+    try { const v = JSON.parse(localStorage.getItem("gof_member")); on = !!(v && v.token); } catch (_) {}
+    headerSlot.querySelectorAll("[data-member-link]").forEach((el) => {
+      el.textContent = on ? "My" : "Login";
+      el.setAttribute("href", url(on ? "Shop/mypage.html" : "Shop/login.html"));
+      el.setAttribute("aria-label", on ? "마이페이지" : "로그인");
+    });
+  }
+  paintMemberLink();
+  document.addEventListener("gof:member-changed", paintMemberLink);
 
   const topNav = headerSlot.querySelector(".top-nav");
   const toggle = headerSlot.querySelector(".menu-toggle");

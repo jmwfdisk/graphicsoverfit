@@ -33,6 +33,9 @@
     NO_PAYMENT: "결제 정보가 없는 주문입니다.", ID_TAKEN: "이미 쓰고 있는 상품 주소(id)입니다.", TOO_LARGE: "사진이 너무 큽니다. (1.5MB 이하)",
     NOT_AN_IMAGE: "JPG · PNG · WebP 사진만 올릴 수 있습니다.", ALREADY_REFUNDED: "이미 환불된 접수입니다.", NOT_CHANGEABLE: "바꿀 수 없는 접수입니다.",
     FORBIDDEN: "허용되지 않은 요청입니다. 화면을 새로 고쳐 주세요.",
+    BAD_COUPON: "쿠폰 입력값을 확인해 주세요. (금액 100원 이상, 비율 1~90%)", CODE_TAKEN: "이미 쓰고 있는 쿠폰 코드입니다.", COUPON_OFF: "발급을 중지한 쿠폰입니다.",
+    COUPON_NOT_FOUND: "쿠폰을 찾을 수 없습니다.", BAD_BENEFITS: "혜택 값을 확인해 주세요. (적립률 0~20%)", BAD_POINTS: "적립금 금액을 확인해 주세요.",
+    POINTS_SHORT: "회원의 적립금보다 많이 뺄 수 없습니다.", REASON_REQUIRED: "사유를 적어 주세요.",
   };
   const FIELDS = {
     id: "상품 주소(id)", name: "상품 이름", subtitle: "한 줄 설명", price: "가격", sizes: "사이즈", colors: "색상 이름", images: "사진",
@@ -133,15 +136,15 @@
 
   // ---------- 라우터 ----------
 
-  const PARENT = { order: "orders", product: "products" };
+  const PARENT = { order: "orders", product: "products", member: "members" };
   function route() {
     if (!me) return;
     const [name, arg] = (location.hash || "#orders").slice(1).split("/");
-    const key = { orders: 1, order: 1, products: 1, product: 1, returns: 1, settings: 1 }[name] ? name : "orders";
+    const key = { orders: 1, order: 1, products: 1, product: 1, returns: 1, settings: 1, members: 1, member: 1, benefits: 1, mail: 1 }[name] ? name : "orders";
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (PARENT[key] || key)));
     view.innerHTML = `<p class="empty">불러오는 중…</p>`;
     window.scrollTo(0, 0);
-    const run = { orders: viewOrders, order: viewOrder, products: viewProducts, product: viewProduct, returns: viewReturns, settings: viewSettings }[key];
+    const run = { orders: viewOrders, order: viewOrder, products: viewProducts, product: viewProduct, returns: viewReturns, settings: viewSettings, members: viewMembers, member: viewMember, benefits: viewBenefits, mail: viewMail }[key];
     run(arg ? decodeURIComponent(arg) : "").catch((e) => { view.innerHTML = `<p class="empty">${esc(e.message)}</p>`; });
   }
   window.addEventListener("hashchange", route);
@@ -702,9 +705,10 @@
     const slots = [0, 1, 2, 3].map((i) => settings.featured[i] || "");
     const ACTION = { login: "로그인", "order.ship": "발송 처리", "order.memo": "주문 메모", "order.cancel": "주문 취소", "order.cancel.failed": "주문 취소 실패",
       "return.status": "반품 상태 변경", "return.refund": "반품 환불", "return.refund.failed": "반품 환불 실패", "product.create": "상품 추가", "product.update": "상품 수정",
-      "product.delete": "상품 삭제", "image.upload": "사진 올림", "settings.save": "설정 저장" };
+      "product.delete": "상품 삭제", "image.upload": "사진 올림", "settings.save": "설정 저장", "member.points": "적립금 조정", "member.memo": "회원 메모", "coupon.create": "쿠폰 만들기", "coupon.issue": "쿠폰 지급",
+      "coupon.status": "쿠폰 상태 변경", "benefits.save": "회원 혜택 저장", "campaign.send": "광고 메일 발송" };
     view.innerHTML = `
-      <div class="head"><div><span class="label">04 / Settings</span><h1>스토어 설정</h1></div><div class="head-actions"><button class="pill solid" id="saveSettings">저장</button></div></div>
+      <div class="head"><div><span class="label">07 / Settings</span><h1>스토어 설정</h1></div><div class="head-actions"><button class="pill solid" id="saveSettings">저장</button></div></div>
       <div class="split">
         <div>
           <div class="card">
@@ -728,6 +732,251 @@
       try { await api("/settings", { method: "PUT", body: { notice: $("snotice").value, featured } }); toast("저장했습니다. 스토어에는 1분 안에 반영됩니다."); }
       catch (e) { toast(e.message, true); }
     });
+  }
+
+  // ---------- 회원 ----------
+
+  const memberState = { q: "", page: 1, filter: "" };
+  const loginTags = (m) => [m.kakao && "카카오", m.google && "구글"].filter(Boolean).join(" · ") || "—";
+  const day = (s) => { const w = when(s); return w === "—" ? w : w.slice(0, 6); };
+  const COUPON_ST = { USABLE: ["ok", "사용 가능"], USED: ["off", "사용함"], EXPIRED: ["off", "기간 만료"] };
+
+  async function viewMembers() {
+    const list = await api(`/members?q=${encodeURIComponent(memberState.q)}&page=${memberState.page}&filter=${memberState.filter}`);
+    view.innerHTML = `
+      <div class="head"><div><span class="label">04 / Members</span><h1>회원관리</h1></div></div>
+      <div class="bar">
+        <div class="tabs" role="tablist">
+          <button class="tab ${memberState.filter ? "" : "on"}" data-filter="" role="tab">전체</button>
+          <button class="tab ${memberState.filter ? "on" : ""}" data-filter="marketing" role="tab">광고 수신 동의</button>
+        </div>
+        <input class="search" id="memberSearch" type="search" placeholder="이름 · 이메일 · 연락처" aria-label="회원 검색" value="${esc(memberState.q)}">
+      </div>
+      <p class="hint">회원 ${list.total}명 · 그중 광고 수신 동의 ${list.marketing}명. 누적 구매는 결제 완료·발송 완료 주문의 합계입니다.</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>이름</th><th>연락처</th><th>로그인</th><th>가입</th><th class="num">주문</th><th class="num">누적 구매</th><th class="num">적립금</th><th>광고 수신</th></tr></thead>
+        <tbody>${list.members.map((m) => `
+          <tr class="go" data-go="member/${m.id}" tabindex="0">
+            <td>${esc(m.name)}<div class="sub">${esc(m.email)}</div></td>
+            <td class="mono">${esc(phone(m.phone))}</td>
+            <td>${esc(loginTags(m))}</td>
+            <td>${day(m.createdAt)}</td>
+            <td class="num">${m.orders}</td>
+            <td class="num">${won(m.spent)}</td>
+            <td class="num">${won(m.points)}</td>
+            <td>${m.marketing ? `<span class="st ok">동의</span>` : `<span class="st off">미동의</span>`}</td>
+          </tr>`).join("")}</tbody>
+      </table></div>
+      ${list.members.length ? "" : `<p class="empty">${memberState.q ? "찾는 회원이 없습니다." : "아직 가입한 회원이 없습니다."}</p>`}
+      <div class="more">${list.page > 1 ? `<button class="pill sm" data-page="${list.page - 1}">← 이전</button> ` : ""}${list.page * list.pageSize < list.total ? `<button class="pill sm" data-page="${list.page + 1}">다음 →</button>` : ""}</div>`;
+    view.querySelectorAll("[data-filter]").forEach((b) => b.addEventListener("click", () => { memberState.filter = b.dataset.filter; memberState.page = 1; viewMembers(); }));
+    view.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => { memberState.page = Number(b.dataset.page); viewMembers(); }));
+    let timer;
+    $("memberSearch").addEventListener("input", (e) => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => { memberState.q = e.target.value.trim(); memberState.page = 1; await viewMembers(); const s = $("memberSearch"); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 350);
+    });
+  }
+
+  async function viewMember(id) {
+    const [d, { coupons }] = await Promise.all([api(`/members/${encodeURIComponent(id)}`), api("/coupons")]);
+    const m = d.member, active = coupons.filter((c) => c.status === "ACTIVE");
+    view.innerHTML = `
+      <div class="head"><div><a class="label back" href="#members">← 회원 목록</a><h1>${esc(m.name)}</h1></div></div>
+      <div class="split">
+        <div>
+          <div class="card"><h2>주문 ${d.orders.length ? `<span class="sub">최근 ${d.orders.length}건</span>` : ""}</h2>
+            ${d.orders.length ? `<div class="table-wrap"><table><thead><tr><th>주문번호</th><th>주문일</th><th class="num">결제</th><th class="num">할인</th><th class="num">적립</th><th>상태</th></tr></thead>
+              <tbody>${d.orders.map((o) => `<tr class="go" data-go="order/${esc(o.orderId)}" tabindex="0"><td class="mono">${esc(o.orderId)}</td><td>${day(o.createdAt)}</td><td class="num">${won(o.amount)}</td>
+                <td class="num">${o.couponDiscount + o.pointsUsed ? won(o.couponDiscount + o.pointsUsed) : "—"}</td><td class="num">${o.pointsEarned ? won(o.pointsEarned) : "—"}</td><td>${stTag(ORDER_ST, o.status)}</td></tr>`).join("")}</tbody></table></div>`
+              : `<p class="hint">주문이 없습니다.</p>`}
+          </div>
+          <div class="card"><h2>쿠폰</h2>
+            ${d.coupons.length ? `<div class="table-wrap"><table><thead><tr><th>쿠폰</th><th>받은 날</th><th>기한</th><th>상태</th></tr></thead>
+              <tbody>${d.coupons.map((c) => `<tr><td>${esc(c.name)}<div class="sub">${esc(c.text)}</div></td><td>${day(c.issuedAt)}</td><td>${c.expiresAt ? esc(c.expiresAt.slice(5).replace("-", ". ")) : "없음"}</td><td>${stTag(COUPON_ST, c.state)}</td></tr>`).join("")}</tbody></table></div>`
+              : `<p class="hint">받은 쿠폰이 없습니다.</p>`}
+            <div class="row2 gap-top">
+              <select class="in" id="giveCoupon" aria-label="지급할 쿠폰"><option value="">지급할 쿠폰 고르기</option>${active.map((c) => `<option value="${c.id}">${esc(c.name)} — ${esc(c.text)}</option>`).join("")}</select>
+              <button class="pill" id="giveCouponBtn" type="button">이 회원에게 지급</button>
+            </div>
+          </div>
+          <div class="card"><h2>적립금 내역</h2>
+            ${d.points.length ? `<div class="table-wrap"><table><thead><tr><th>시각</th><th class="num">변동</th><th>사유</th><th>주문</th></tr></thead>
+              <tbody>${d.points.map((p) => `<tr><td class="mono">${when(p.at)}</td><td class="num">${p.delta > 0 ? "+" : "−"}${won(Math.abs(p.delta))}</td><td>${esc(p.reason)}</td><td class="mono">${esc(p.orderId || "—")}</td></tr>`).join("")}</tbody></table></div>`
+              : `<p class="hint">적립금 내역이 없습니다.</p>`}
+          </div>
+        </div>
+        <aside>
+          <div class="card"><h2>회원 정보</h2>
+            <dl class="kv">
+              <dt>연락처</dt><dd class="mono">${esc(phone(m.phone))}</dd>
+              <dt>이메일</dt><dd>${esc(m.email)}</dd>
+              <dt>로그인</dt><dd>${esc(loginTags(m))}</dd>
+              <dt>가입</dt><dd>${when(m.createdAt)}</dd>
+              <dt>최근 로그인</dt><dd>${when(m.lastLoginAt)}</dd>
+              <dt>배송지</dt><dd>${m.zip ? `(${esc(m.zip)}) ${esc(m.addr1)} ${esc(m.addr2)}` : "—"}</dd>
+              <dt>광고 수신</dt><dd>${m.marketing ? "동의" : "미동의"} <span class="sub">${day(m.marketingAt)}</span></dd>
+              <dt>누적 구매</dt><dd>${won(m.spent)} · ${m.orders}건</dd>
+            </dl>
+          </div>
+          <div class="card"><h2>적립금 ${won(m.points)}</h2>
+            <div class="field"><label class="label" for="ptDelta">더하거나 뺄 금액 (빼려면 −)</label><input class="in" id="ptDelta" inputmode="numeric" placeholder="예 : 3000 또는 -1000"></div>
+            <div class="field"><label class="label" for="ptReason">사유 (회원에게 보입니다)</label><input class="in" id="ptReason" maxlength="60" placeholder="예 : 리뷰 감사 적립"></div>
+            <button class="pill" id="ptBtn" type="button">적립금 반영</button>
+          </div>
+          <div class="card"><h2>관리자 메모</h2>
+            <div class="field"><textarea class="in" id="mMemo" rows="4" maxlength="1000" aria-label="관리자 메모" placeholder="회원에게 보이지 않습니다.">${esc(m.memo)}</textarea></div>
+            <button class="pill" id="mMemoBtn" type="button">메모 저장</button>
+          </div>
+        </aside>
+      </div>`;
+    const post = async (path, body, okText) => {
+      try { await api(`/members/${m.id}/${path}`, { method: "POST", body }); toast(okText); return true; } catch (e) { toast(e.message, true); return false; }
+    };
+    $("giveCouponBtn").addEventListener("click", async () => {
+      if (!$("giveCoupon").value) return toast("지급할 쿠폰을 골라 주세요.", true);
+      if (await post("coupon", { couponId: Number($("giveCoupon").value) }, "쿠폰을 지급했습니다.")) viewMember(id);
+    });
+    $("ptBtn").addEventListener("click", async () => {
+      const delta = Number($("ptDelta").value.replace(/[,\s]/g, ""));
+      if (!Number.isInteger(delta) || delta === 0) return toast("금액을 숫자로 적어 주세요.", true);
+      if (!$("ptReason").value.trim()) return toast("사유를 적어 주세요.", true);
+      if (await post("points", { delta, reason: $("ptReason").value }, "적립금을 반영했습니다.")) viewMember(id);
+    });
+    $("mMemoBtn").addEventListener("click", () => post("memo", { memo: $("mMemo").value }, "메모를 저장했습니다."));
+  }
+
+  // ---------- 쿠폰 · 회원 혜택 ----------
+
+  async function viewBenefits() {
+    const [{ coupons, members, marketing }, { benefits }] = await Promise.all([api("/coupons"), api("/benefits")]);
+    const active = coupons.filter((c) => c.status === "ACTIVE");
+    view.innerHTML = `
+      <div class="head"><div><span class="label">05 / Coupons &amp; benefits</span><h1>쿠폰 · 혜택</h1></div></div>
+      <div class="split">
+        <div>
+          <div class="card"><h2>쿠폰</h2>
+            ${coupons.length ? `<div class="table-wrap"><table><thead><tr><th>쿠폰</th><th>코드</th><th>기한</th><th class="num">발급</th><th class="num">사용</th><th>상태</th><th></th></tr></thead>
+              <tbody>${coupons.map((c) => `<tr>
+                <td>${esc(c.name)}<div class="sub">${esc(c.text)}</div></td>
+                <td class="mono">${esc(c.code || "—")}</td>
+                <td>${c.validDays ? `발급 후 ${c.validDays}일` : "없음"}</td>
+                <td class="num">${c.issued}</td><td class="num">${c.used}</td>
+                <td>${c.status === "ACTIVE" ? `<span class="st ok">발급 중</span>` : `<span class="st off">발급 중지</span>`}</td>
+                <td class="acts">${c.status === "ACTIVE"
+                  ? `<button class="pill sm" data-issue="${c.id}" data-target="all" type="button">전체 회원에게</button> <button class="pill sm" data-issue="${c.id}" data-target="marketing" type="button">수신 동의 회원에게</button> <button class="pill sm danger" data-status="${c.id}" data-to="OFF" type="button">중지</button>`
+                  : `<button class="pill sm" data-status="${c.id}" data-to="ACTIVE" type="button">다시 발급</button>`}</td>
+              </tr>`).join("")}</tbody></table></div>
+              <p class="hint">전체 회원 ${members}명 · 광고 수신 동의 ${marketing}명. 같은 쿠폰을 안 쓴 채 갖고 있는 회원은 건너뜁니다. 중지해도 이미 받은 쿠폰은 쓸 수 있습니다. 회원 한 명에게만 줄 때는 회원관리에서 지급합니다.</p>`
+              : `<p class="hint">아직 만든 쿠폰이 없습니다. 아래에서 만들어 주세요.</p>`}
+          </div>
+          <div class="card"><h2>새 쿠폰 만들기</h2>
+            <div class="field"><label class="label" for="cName">쿠폰 이름 (회원에게 보입니다)</label><input class="in" id="cName" maxlength="40" placeholder="예 : 가입 축하 쿠폰"></div>
+            <div class="row2">
+              <div class="field"><label class="label" for="cKind">할인 방식</label><select class="in" id="cKind"><option value="AMOUNT">금액 (원)</option><option value="PERCENT">비율 (%)</option></select></div>
+              <div class="field"><label class="label" for="cValue" id="cValueLabel">할인 금액 (원)</label><input class="in" id="cValue" inputmode="numeric" placeholder="3000"></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label class="label" for="cMin">최소 주문 금액 (0 = 제한 없음)</label><input class="in" id="cMin" inputmode="numeric" value="0"></div>
+              <div class="field"><label class="label" for="cMax">최대 할인 금액 (% 쿠폰만, 0 = 제한 없음)</label><input class="in" id="cMax" inputmode="numeric" value="0" disabled></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label class="label" for="cDays">사용 기한 (발급 후 며칠, 0 = 기한 없음)</label><input class="in" id="cDays" inputmode="numeric" value="30"></div>
+              <div class="field"><label class="label" for="cCode">쿠폰 코드 (선택 — 회원이 직접 등록)</label><input class="in" id="cCode" maxlength="30" placeholder="예 : WELCOME2027"></div>
+            </div>
+            <button class="pill solid" id="cCreate" type="button">쿠폰 만들기</button>
+            <p class="hint">만든 쿠폰의 조건은 고칠 수 없습니다. 조건을 바꾸려면 중지하고 새로 만들어 주세요. 쿠폰 코드를 적으면 회원이 마이페이지에서 코드를 넣어 한 번 받을 수 있습니다.</p>
+          </div>
+        </div>
+        <aside>
+          <div class="card"><h2>회원 혜택</h2>
+            <div class="field"><label class="label" for="bRate">구매 적립률 (%)</label><input class="in" id="bRate" inputmode="decimal" value="${esc(benefits.pointRate)}"><p class="hint">실제 결제 금액 기준. 0이면 적립하지 않습니다.</p></div>
+            <div class="field"><label class="label" for="bMinUse">적립금 최소 사용 금액 (원)</label><input class="in" id="bMinUse" inputmode="numeric" value="${esc(benefits.pointMinUse)}"></div>
+            <div class="field"><label class="label" for="bSignPts">가입 적립금 (원)</label><input class="in" id="bSignPts" inputmode="numeric" value="${esc(benefits.signupPoints)}"></div>
+            <div class="field"><label class="label" for="bSignCoupon">가입 쿠폰</label><select class="in" id="bSignCoupon"><option value="0">주지 않음</option>${active.map((c) => `<option value="${c.id}" ${c.id === benefits.signupCouponId ? "selected" : ""}>${esc(c.name)} — ${esc(c.text)}</option>`).join("")}</select></div>
+            <button class="pill solid" id="bSave" type="button">혜택 저장</button>
+            <p class="hint">저장한 뒤 가입·결제하는 회원부터 적용됩니다. 전액 취소된 주문은 쓴 쿠폰·적립금을 돌려주고 구매 적립을 거둡니다. 부분 취소·반품 환불은 자동으로 조정하지 않으니 회원관리에서 직접 반영해 주세요.</p>
+          </div>
+        </aside>
+      </div>`;
+    const num = (id) => Number($(id).value.replace(/[,\s]/g, ""));
+    $("cKind").addEventListener("change", () => {
+      const pct = $("cKind").value === "PERCENT";
+      $("cValueLabel").textContent = pct ? "할인 비율 (%)" : "할인 금액 (원)";
+      $("cValue").placeholder = pct ? "10" : "3000";
+      $("cMax").disabled = !pct;
+    });
+    $("cCreate").addEventListener("click", async () => {
+      try {
+        await api("/coupons", { method: "POST", body: { name: $("cName").value, kind: $("cKind").value, value: num("cValue"), minOrder: num("cMin"), maxDiscount: num("cMax"), validDays: num("cDays"), code: $("cCode").value } });
+        toast("쿠폰을 만들었습니다."); viewBenefits();
+      } catch (e) { toast(e.message, true); }
+    });
+    $("bSave").addEventListener("click", async () => {
+      try {
+        await api("/benefits", { method: "PUT", body: { pointRate: Number($("bRate").value), pointMinUse: num("bMinUse"), signupPoints: num("bSignPts"), signupCouponId: Number($("bSignCoupon").value) } });
+        toast("혜택을 저장했습니다.");
+      } catch (e) { toast(e.message, true); }
+    });
+    view.querySelectorAll("[data-issue]").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirmTwice(b)) return;
+      try { const r = await api(`/coupons/${b.dataset.issue}/issue`, { method: "POST", body: { target: b.dataset.target } }); toast(`${r.issued}명에게 지급했습니다.`); viewBenefits(); }
+      catch (e) { toast(e.message, true); }
+    }));
+    view.querySelectorAll("[data-status]").forEach((b) => b.addEventListener("click", async () => {
+      try { await api(`/coupons/${b.dataset.status}/status`, { method: "POST", body: { status: b.dataset.to } }); viewBenefits(); } catch (e) { toast(e.message, true); }
+    }));
+  }
+
+  // ---------- 광고 메일 ----------
+
+  async function viewMail() {
+    const d = await api("/campaigns");
+    view.innerHTML = `
+      <div class="head"><div><span class="label">06 / Marketing mail</span><h1>메일 발송</h1></div></div>
+      <div class="split">
+        <div>
+          <div class="card"><h2>새 메일</h2>
+            <div class="field"><label class="label" for="mSubject">제목</label><input class="in" id="mSubject" maxlength="100" placeholder="예 : 겨울 신상품이 나왔습니다"><p class="hint">보낼 때 제목 앞에 "(광고)"가 자동으로 붙습니다.</p></div>
+            <div class="field"><label class="label" for="mBody">내용</label><textarea class="in" id="mBody" rows="12" maxlength="5000" placeholder="글자만 보냅니다. 링크는 주소를 그대로 적어 주세요."></textarea>
+              <p class="hint">본문 아래에 보낸 곳·문의 주소·수신 거부 링크가 자동으로 붙습니다.</p></div>
+            <div class="stack">
+              <button class="pill" id="mTest" type="button">나에게 시험 발송 (${esc(me.email)})</button>
+              <button class="pill solid" id="mSend" type="button" ${d.recipients ? "" : "disabled"}>수신 동의 회원 ${d.recipients}명에게 보내기</button>
+            </div>
+            <p class="msg" id="mMsg" role="status"></p>
+          </div>
+        </div>
+        <aside>
+          <div class="card"><h2>보내기 전에</h2>
+            <p class="hint">받는 사람 : 광고 수신에 동의하고 이메일이 있는 회원 ${d.recipients}명 (한 번에 ${d.max}명까지).</p>
+            <p class="hint">밤 9시부터 아침 8시까지는 광고 메일을 보낼 수 없습니다.</p>
+            <p class="hint">무료 메일 요금제는 하루 100통까지입니다. 주문·발송 안내 메일과 한도를 같이 씁니다.</p>
+            ${d.mailReady ? "" : `<p class="msg err">메일 발송 키가 없어 실제로는 나가지 않고 기록만 남습니다.</p>`}
+          </div>
+          <div class="card"><h2>보낸 기록</h2>
+            ${d.campaigns.length ? `<div class="table-wrap"><table><thead><tr><th>시각</th><th>제목</th><th class="num">발송</th></tr></thead>
+              <tbody>${d.campaigns.map((c) => `<tr><td class="mono">${when(c.at)}</td><td>${esc(c.subject)}<div class="sub">${esc(c.by)}</div></td><td class="num">${c.sent} / ${c.target}</td></tr>`).join("")}</tbody></table></div>`
+              : `<p class="hint">아직 보낸 메일이 없습니다.</p>`}
+          </div>
+        </aside>
+      </div>`;
+    const MAIL_ERR = { BAD_CAMPAIGN: "제목과 내용을 적어 주세요.", NIGHT_BLOCKED: "밤 9시부터 아침 8시까지는 광고 메일을 보낼 수 없습니다.", NO_RECIPIENTS: "받는 사람이 없습니다.", TOO_MANY_RECIPIENTS: "받는 사람이 너무 많습니다." };
+    const send = async (btn, test) => {
+      const msg = $("mMsg"); msg.className = "msg"; msg.textContent = "";
+      if (!$("mSubject").value.trim() || !$("mBody").value.trim()) { msg.className = "msg err"; msg.textContent = MAIL_ERR.BAD_CAMPAIGN; return; }
+      if (!test && !confirmTwice(btn)) return;
+      btn.disabled = true;
+      try {
+        const r = await api("/campaigns", { method: "POST", body: { subject: $("mSubject").value, body: $("mBody").value, test } });
+        msg.className = "msg ok";
+        msg.textContent = r.skipped ? "메일 발송 키가 없어 기록만 남겼습니다." : test ? "시험 메일을 보냈습니다. 받은편지함을 확인해 주세요." : `${r.target}명 중 ${r.sent}명에게 보냈습니다.`;
+        if (!test) setTimeout(viewMail, 1500);
+      } catch (e) { msg.className = "msg err"; msg.textContent = MAIL_ERR[e.data && e.data.error] || e.message; }
+      finally { btn.disabled = false; }
+    };
+    $("mTest").addEventListener("click", () => send($("mTest"), true));
+    $("mSend").addEventListener("click", () => send($("mSend"), false));
   }
 
   start().then(() => { if (!me) showLogin(); });

@@ -18,6 +18,9 @@ CREATE TABLE IF NOT EXISTS orders (
   tracking_no   TEXT,                      -- 송장 번호
   shipped_at    TEXT,                      -- 발송 처리 시각
   admin_memo    TEXT,                      -- 관리자 메모 (고객에게 안 보임)
+  member_id     INTEGER,                   -- 회원 주문이면 members.id (비회원은 NULL)
+  discount_json TEXT,                      -- 회원 할인 {subtotal,memberCouponId,couponName,couponDiscount,pointsUsed,released}. amount 는 할인 뒤 실제 결제 금액
+  points_earned INTEGER NOT NULL DEFAULT 0, -- 이 주문으로 쌓인 적립금 (전액 취소 시 회수)
   created_at    TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at    TEXT
 );
@@ -112,4 +115,88 @@ CREATE TABLE IF NOT EXISTS admin_log (
   action        TEXT NOT NULL,             -- order.ship | order.cancel | product.save | …
   target        TEXT NOT NULL DEFAULT '',
   detail        TEXT NOT NULL DEFAULT ''
+);
+
+-- ===== 회원 (카카오 · 구글 로그인, 비밀번호 없음) =====
+CREATE TABLE IF NOT EXISTS members (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  kakao_id      TEXT UNIQUE,               -- 카카오 회원번호. 탈퇴하면 NULL
+  google_id     TEXT UNIQUE,               -- 구글 계정 번호(sub). 탈퇴하면 NULL
+  name          TEXT NOT NULL,
+  phone         TEXT NOT NULL DEFAULT '',
+  email         TEXT NOT NULL DEFAULT '',
+  zip           TEXT NOT NULL DEFAULT '',
+  addr1         TEXT NOT NULL DEFAULT '',
+  addr2         TEXT NOT NULL DEFAULT '',
+  marketing     INTEGER NOT NULL DEFAULT 0, -- 광고성 정보 수신 동의 (메일)
+  marketing_at  TEXT,                      -- 동의·철회한 시각
+  unsub_token   TEXT NOT NULL,             -- 메일의 수신 거부 링크용
+  points        INTEGER NOT NULL DEFAULT 0,
+  status        TEXT NOT NULL DEFAULT 'ACTIVE', -- ACTIVE | WITHDRAWN
+  admin_memo    TEXT NOT NULL DEFAULT '',
+  created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+  last_login_at TEXT,
+  withdrawn_at  TEXT
+);
+
+CREATE TABLE IF NOT EXISTS member_sessions (
+  token_hash    TEXT PRIMARY KEY,          -- 로그인 토큰의 SHA-256 (토큰 원문은 브라우저에만)
+  member_id     INTEGER NOT NULL,
+  expires_at    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_member_sessions_member ON member_sessions(member_id);
+
+-- 잠깐 쓰고 버리는 값 : 카카오 로그인 왕복 확인(state), 가입 대기표(join), 로그인 결과 교환권(login)
+CREATE TABLE IF NOT EXISTS auth_tickets (
+  token_hash    TEXT PRIMARY KEY,
+  kind          TEXT NOT NULL,             -- state | join | login
+  payload       TEXT NOT NULL DEFAULT '{}',
+  expires_at    TEXT NOT NULL
+);
+
+-- 쿠폰 종류 (관리자가 만든다)
+CREATE TABLE IF NOT EXISTS coupons (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  name          TEXT NOT NULL,
+  kind          TEXT NOT NULL,             -- AMOUNT(원) | PERCENT(%)
+  value         INTEGER NOT NULL,
+  min_order     INTEGER NOT NULL DEFAULT 0, -- 상품 합계가 이 금액 이상일 때 사용
+  max_discount  INTEGER NOT NULL DEFAULT 0, -- PERCENT 의 할인 상한 (0 = 없음)
+  valid_days    INTEGER NOT NULL DEFAULT 0, -- 발급 후 사용 기한(일). 0 = 기한 없음
+  code          TEXT UNIQUE,               -- 회원이 직접 등록하는 쿠폰 코드 (없으면 NULL)
+  status        TEXT NOT NULL DEFAULT 'ACTIVE', -- ACTIVE | OFF (OFF 면 새로 발급·등록 안 됨, 이미 받은 것은 사용 가능)
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 회원이 가진 쿠폰
+CREATE TABLE IF NOT EXISTS member_coupons (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  member_id     INTEGER NOT NULL,
+  coupon_id     INTEGER NOT NULL,
+  issued_at     TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at    TEXT,                      -- 'YYYY-MM-DD' (한국 날짜, 그날까지 사용). NULL = 기한 없음
+  used_order_id TEXT,                      -- 이 주문에 쓰임(결제 전 잡아 둔 것 포함). NULL = 안 씀
+  used_at       TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_member_coupons_member ON member_coupons(member_id);
+
+CREATE TABLE IF NOT EXISTS point_log (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  member_id     INTEGER NOT NULL,
+  delta         INTEGER NOT NULL,
+  reason        TEXT NOT NULL,             -- 화면에 보이는 사유
+  order_id      TEXT,
+  at            TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_point_log_member ON point_log(member_id);
+
+-- 광고 메일 발송 기록
+CREATE TABLE IF NOT EXISTS campaigns (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  subject       TEXT NOT NULL,
+  body          TEXT NOT NULL,
+  target_count  INTEGER NOT NULL DEFAULT 0,
+  sent_count    INTEGER NOT NULL DEFAULT 0,
+  by_email      TEXT NOT NULL,
+  at            TEXT NOT NULL DEFAULT (datetime('now'))
 );

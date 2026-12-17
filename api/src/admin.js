@@ -6,11 +6,12 @@ import { json, readJson, nowIso, digits, clientIp, kstDate, randomCode, rateLimi
 import { loadProducts, loadProduct, loadSettings, validateProduct, RETURN_SHIPPING_FEE } from "./catalog.js";
 import { cancelOrder, canceledAmount } from "./toss.js";
 import { notifyShipped, notifyCanceled } from "./notify.js";
+import { verifyPassword, sha256Hex, newToken } from "./auth.js";
+import { handleAdminMembers } from "./admin-members.js";
 
 const COOKIE = "gof_admin";
 const SESSION_HOURS = 12;
 const LOGINS_PER_WINDOW = 10;
-const PBKDF2_ITER = 100000;
 const MAX_IMAGE_BYTES = 1500000;
 const PAGE = 50;
 const REAL_ORDERS = `('PAID','WAITING_DEPOSIT','SHIPPED','CANCELED')`;   // 결제 단계까지 간 주문 (READY·FAILED 는 결제하지 않고 나간 주문)
@@ -24,36 +25,6 @@ const NO_STORE = { "Cache-Control": "no-store" };
 const out = (body, status = 200, headers = {}) => json(body, status, { ...NO_STORE, ...headers });
 
 // ---------- 비밀번호 · 세션 ----------
-
-const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-
-async function pbkdf2(password, salt, iterations) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256));
-}
-
-function sameBytes(a, b) {
-  if (a.length !== b.length) return false;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
-  return d === 0;
-}
-
-// 저장 형식 : pbkdf2-sha256$반복수$salt(b64)$hash(b64). scripts/add-admin.mjs 가 같은 형식으로 만든다.
-async function verifyPassword(password, stored) {
-  const m = /^pbkdf2-sha256\$(\d+)\$([^$]+)\$([^$]+)$/.exec(stored || "");
-  // 계정이 없어도 같은 계산을 해서 응답 시간으로 계정 유무를 알 수 없게 한다
-  const iter = m ? Math.min(Number(m[1]), PBKDF2_ITER) : PBKDF2_ITER;
-  const salt = m ? unb64(m[2]) : new Uint8Array(16);
-  const got = await pbkdf2(password, salt, iter);
-  return !!m && sameBytes(got, unb64(m[3]));
-}
-
-async function sha256Hex(s) {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 function cookieOf(request) {
   const m = new RegExp(`(?:^|;\\s*)${COOKIE}=([A-Za-z0-9_-]{20,})`).exec(request.headers.get("Cookie") || "");
@@ -85,9 +56,7 @@ async function login(request, env, url) {
   const admin = await env.DB.prepare(`SELECT email, name, pw_hash FROM admins WHERE email = ?`).bind(email).first();
   if (!(await verifyPassword(password, admin && admin.pw_hash))) return out({ error: "BAD_LOGIN" }, 401);
 
-  const raw = new Uint8Array(32);
-  crypto.getRandomValues(raw);
-  const token = b64(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const token = newToken();
   const expires = new Date(Date.now() + SESSION_HOURS * 3600000).toISOString();
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM admin_sessions WHERE expires_at < ?`).bind(nowIso()),
@@ -168,7 +137,8 @@ export async function handleAdmin(request, env, ctx, url) {
     return out({ log: results || [] });
   }
 
-  return out({ error: "NOT_FOUND" }, 404);
+  const r = await handleAdminMembers(request, env, me, path, method, { out, log });
+  return r || out({ error: "NOT_FOUND" }, 404);
 }
 
 // ---------- 주문 ----------

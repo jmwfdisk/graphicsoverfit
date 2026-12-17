@@ -154,6 +154,15 @@
     }
 
     // ===== 1단계 =====
+    // 주문 조회 화면에서 넘어오면 같은 주문을 바로 조회한다 (이 탭에만 잠깐 보관된 값)
+    document.addEventListener('DOMContentLoaded', () => {
+      let pre = null;
+      try { pre = JSON.parse(sessionStorage.getItem('gof_lookup')); sessionStorage.removeItem('gof_lookup'); } catch (_) {}
+      if (!pre || !pre.orderId || !pre.phone) return;
+      document.getElementById('orderId').value = pre.orderId;
+      document.getElementById('phone').value = pre.phone;
+      document.getElementById('lookupBtn').click();
+    });
     document.getElementById('lookupBtn').addEventListener('click', async () => {
       const err = document.getElementById('err1'); err.textContent = '';
       const orderId = document.getElementById('orderId').value.trim().toUpperCase();

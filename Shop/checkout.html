@@ -36,6 +36,15 @@
     .btn-small:hover { background: var(--ink); color: var(--paper); }
 
     .summary { position: sticky; top: 90px; padding: 20px; border: 1px solid var(--ink); border-radius: 18px; background: #fbfaf5; }
+    .member-box { margin-bottom: 18px; padding: 14px 16px; border: 1px dashed var(--ink); border-radius: 14px; font-size: 13px; line-height: 1.7; }
+    .member-box a, .member-box button { padding: 0; border: 0; background: none; color: var(--ink); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .benefit-box { margin: 4px 0 14px; padding: 12px 0 2px; border-top: 1px dashed var(--line); }
+    .shop-form .benefit-box label { margin-bottom: 6px; }
+    .benefit-box select, .benefit-box input { height: 40px; font-size: 13px; }
+    .benefit-box .pt-row { display: flex; gap: 8px; }
+    .benefit-box .pt-row input { flex: 1; min-width: 0; }
+    .benefit-box .hint { margin: 6px 0 12px; font-size: 12px; color: var(--muted); }
+    .summary .line.minus span:last-child { color: #b8431a; }
     .summary .line { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 14px; color: var(--muted); }
     .summary .grand { display: flex; justify-content: space-between; margin: 6px 0 16px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 18px; font-weight: 950; letter-spacing: -0.02em; }
     .widget-box { margin: 0 -20px 8px; min-height: 40px; }   /* 위젯이 자체 흰 카드를 그리므로 래퍼는 투명, 카드 좌우 폭만 맞춤 */
@@ -73,6 +82,7 @@
         </div>
         <div class="checkout">
           <section id="left">
+            <div class="member-box" id="memberBox" hidden></div>
             <h2>1. 주문 상품</h2>
             <div id="cartArea"></div>
 
@@ -114,6 +124,16 @@
           <aside class="summary" id="summary">
             <div class="line"><span>상품 합계</span><span id="sumSubtotal">₩0</span></div>
             <div class="line"><span>배송비</span><span>무료</span></div>
+            <div class="benefit-box" id="benefitBox" hidden>
+              <label for="couponSel">쿠폰</label>
+              <select id="couponSel"></select>
+              <div class="hint" id="couponHint"></div>
+              <label for="pointsUse">적립금 사용</label>
+              <div class="pt-row"><input id="pointsUse" inputmode="numeric" maxlength="8" placeholder="0" /><button type="button" class="btn-small" id="pointsAll">전액 사용</button></div>
+              <div class="hint" id="pointsHint"></div>
+            </div>
+            <div class="line minus" id="lineCoupon" hidden><span>쿠폰 할인</span><span id="sumCoupon"></span></div>
+            <div class="line minus" id="linePoints" hidden><span>적립금 사용</span><span id="sumPoints"></span></div>
             <div class="grand"><span>총 결제 금액</span><span id="sumGrand">₩0</span></div>
 
             <div class="widget-box"><div id="payment-method"></div></div>
@@ -136,6 +156,7 @@
 
   <script src="./config.js"></script>
   <script src="./products.js"></script>
+  <script src="./member.js"></script>
   <script src="./cart.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -156,7 +177,7 @@
       }
       const t = Cart.total();
       document.getElementById('sumSubtotal').textContent = GOF.won(t.subtotal);
-      document.getElementById('sumGrand').textContent = GOF.won(t.grand);
+      t.pay = paintDiscount(t.subtotal);
       if (t.items.length === 0) {
         cartArea.innerHTML = `<div class="empty">담긴 상품이 없습니다.<br><br><a href="./Shop.html">스토어로 가기 →</a></div>`;
         formArea.style.display = 'none';
@@ -194,8 +215,98 @@
     });
     document.addEventListener('gof:cart-changed', async () => {
       const t = renderCart();
-      if (widgets && t.grand > 0) await widgets.setAmount({ currency: 'KRW', value: t.grand });
+      if (widgets && t.pay > 0) await widgets.setAmount({ currency: 'KRW', value: t.pay });
     });
+
+    // ===== 회원 : 쿠폰 · 적립금 =====
+    // 화면의 할인 계산은 보여 주기용이다. 실제 금액은 주문을 만들 때 서버가 다시 계산해 돌려준다.
+    let me = null;   // { member, coupons, benefits } — 로그인하지 않았으면 null
+    const couponSel = document.getElementById('couponSel'), pointsInput = document.getElementById('pointsUse');
+
+    function couponValue(c, subtotal) {
+      if (subtotal < c.minOrder) return 0;
+      let d = c.kind === 'PERCENT' ? Math.floor(subtotal * c.value / 100 / 10) * 10 : c.value;
+      if (c.kind === 'PERCENT' && c.maxDiscount > 0) d = Math.min(d, c.maxDiscount);
+      return Math.max(0, Math.min(d, subtotal));
+    }
+    function paintDiscount(subtotal) {
+      let cd = 0, pts = 0;
+      if (me) {
+        const c = me.coupons.find(x => String(x.id) === couponSel.value);
+        cd = c ? couponValue(c, subtotal) : 0;
+        document.getElementById('couponHint').textContent = c && cd === 0 ? `상품 합계 ${GOF.won(c.minOrder)} 이상일 때 쓸 수 있습니다.` : '';
+        const minPay = me.benefits.minPay || 0, minUse = me.benefits.pointMinUse || 0;
+        const maxPts = Math.max(0, Math.min(me.member.points, subtotal - cd - minPay));
+        pts = Math.min(Number(pointsInput.value.replace(/\D/g, '')) || 0, maxPts);
+        if (pts > 0 && pts < minUse) pts = 0;
+        document.getElementById('pointsHint').textContent = `보유 ${GOF.won(me.member.points)}` + (minUse > 0 ? ` · ${GOF.won(minUse)}부터 사용` : '');
+        pointsInput.dataset.max = maxPts;
+      }
+      document.getElementById('lineCoupon').hidden = cd === 0;
+      document.getElementById('linePoints').hidden = pts === 0;
+      document.getElementById('sumCoupon').textContent = '− ' + GOF.won(cd);
+      document.getElementById('sumPoints').textContent = '− ' + GOF.won(pts);
+      const pay = Math.max(0, subtotal - cd - pts);
+      document.getElementById('sumGrand').textContent = GOF.won(pay);
+      return pay;
+    }
+    function chosenDiscount() {
+      if (!me) return {};
+      const subtotal = Cart.total().subtotal;
+      const c = me.coupons.find(x => String(x.id) === couponSel.value);
+      const out = {};
+      if (c && couponValue(c, subtotal) > 0) out.memberCouponId = c.id;
+      const max = Number(pointsInput.dataset.max) || 0, minUse = me.benefits.pointMinUse || 0;
+      const pts = Math.min(Number(pointsInput.value.replace(/\D/g, '')) || 0, max);
+      if (pts > 0 && pts >= minUse) out.pointsUse = pts;
+      return out;
+    }
+    async function refreshAmount() {
+      const t = renderCart();
+      if (widgets && t.pay > 0) await widgets.setAmount({ currency: 'KRW', value: t.pay });
+    }
+    couponSel.addEventListener('change', refreshAmount);
+    pointsInput.addEventListener('input', () => { pointsInput.value = pointsInput.value.replace(/\D/g, ''); });
+    pointsInput.addEventListener('change', () => {
+      const max = Number(pointsInput.dataset.max) || 0, minUse = me ? me.benefits.pointMinUse || 0 : 0;
+      let v = Math.min(Number(pointsInput.value) || 0, max);
+      if (v > 0 && v < minUse) { v = 0; showError(`적립금은 ${GOF.won(minUse)}부터 쓸 수 있습니다.`); }
+      pointsInput.value = v ? String(v) : '';
+      refreshAmount();
+    });
+    document.getElementById('pointsAll').addEventListener('click', () => { paintDiscount(Cart.total().subtotal); pointsInput.value = String(Number(pointsInput.dataset.max) || 0); pointsInput.dispatchEvent(new Event('change')); });
+
+    function paintMemberBox() {
+      const box = document.getElementById('memberBox');
+      box.hidden = false;
+      if (me) {
+        box.innerHTML = `<b>${esc(me.member.name)}</b>님으로 주문합니다 · 적립금 ${GOF.won(me.member.points)} · 쿠폰 ${me.coupons.length}장 · <a href="./mypage.html">마이페이지</a>`;
+      } else {
+        box.innerHTML = `비회원으로 주문합니다. 로그인하면 쿠폰과 적립금을 쓸 수 있습니다 · <button type="button" id="goLogin">로그인</button>`;
+        document.getElementById('goLogin').addEventListener('click', () => GOFMember.goLogin(location.href));
+      }
+    }
+    // 로그인 상태면 회원 정보로 주문자·배송지를 채우고(비어 있는 칸만) 쿠폰·적립금 칸을 연다
+    async function loadMember() {
+      if (GOFMember.loggedIn) {
+        try {
+          const res = await GOFMember.api('/me');
+          if (res.ok) me = { member: res.data.member, benefits: res.data.benefits || {}, coupons: res.data.coupons.filter(c => c.state === 'USABLE') };
+        } catch (_) {}
+      }
+      paintMemberBox();
+      if (!me) return;
+      const m = me.member, fill = (id, v) => { const el = document.getElementById(id); if (!el.value && v) el.value = v; };
+      fill('name', m.name); fill('email', m.email); fill('zip', m.zip); fill('addr1', m.addr1); fill('addr2', m.addr2);
+      if (!document.getElementById('phone').value && m.phone) { document.getElementById('phone').value = m.phone; document.getElementById('phone').dispatchEvent(new Event('input')); }
+      couponSel.innerHTML = `<option value="">${me.coupons.length ? '쿠폰을 고르세요' : '쓸 수 있는 쿠폰이 없습니다'}</option>`
+        + me.coupons.map(c => `<option value="${esc(c.id)}">${esc(c.name)} — ${esc(c.text)}</option>`).join('');
+      couponSel.disabled = me.coupons.length === 0;
+      const noPoints = me.member.points <= 0;
+      pointsInput.disabled = noPoints; document.getElementById('pointsAll').disabled = noPoints;
+      document.getElementById('benefitBox').hidden = false;
+      await refreshAmount();
+    }
 
     // ===== 우편번호 =====
     function findAddress() {
@@ -230,7 +341,7 @@
       try {
         const tossPayments = TossPayments(GOF_CONFIG.TOSS_CLIENT_KEY);
         widgets = tossPayments.widgets({ customerKey: TossPayments.ANONYMOUS });
-        await widgets.setAmount({ currency: 'KRW', value: t.grand });
+        await widgets.setAmount({ currency: 'KRW', value: t.pay });
         await Promise.all([
           widgets.renderPaymentMethods({ selector: '#payment-method', variantKey: 'DEFAULT' }),
           widgets.renderAgreement({ selector: '#agreement', variantKey: 'AGREEMENT' }),
@@ -242,7 +353,7 @@
       }
     }
     // 금액은 서버에서 방금 받은 상품 목록으로 계산한다 (받지 못하면 보관해 둔 목록으로)
-    GOF.fresh.then(initWidget);
+    GOF.fresh.then(initWidget).then(loadMember);
 
     function readForms() {
       const v = id => document.getElementById(id).value.trim();
@@ -275,11 +386,15 @@
       payBtn.textContent = '주문 생성 중…';
       try {
         // ① 서버에 주문 생성 → 서버가 금액 확정
+        // 회원이면 로그인 토큰과 고른 쿠폰·적립금을 함께 보낸다 (할인 금액은 서버가 계산)
+        const headers = { 'Content-Type': 'application/json' };
+        if (me && GOFMember.token) headers.Authorization = 'Bearer ' + GOFMember.token;
         const res = await fetch(GOF_CONFIG.API_BASE + '/orders', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: Cart.get(), buyer: f.buyer, shipping: f.shipping }),
+          method: 'POST', headers,
+          body: JSON.stringify({ items: Cart.get(), buyer: f.buyer, shipping: f.shipping, ...chosenDiscount() }),
         });
         const data = await res.json().catch(() => ({}));
+        if (res.status === 401) { GOFMember.clear(); me = null; paintMemberBox(); document.getElementById('benefitBox').hidden = true; await refreshAmount(); }
         if (!res.ok) throw new Error(orderErrorText(data.error));
         await widgets.setAmount({ currency: 'KRW', value: data.amount });
         payBtn.textContent = '결제창 여는 중…';
@@ -315,6 +430,14 @@
         BAD_BUYER: '주문자 정보를 확인해 주세요.',
         BAD_SHIPPING: '배송지 정보를 확인해 주세요.',
         TOO_MANY_REQUESTS: '요청이 너무 많습니다. 10분 뒤 다시 시도해 주세요.',
+        LOGIN_EXPIRED: '로그인이 풀렸습니다. 다시 로그인하거나 비회원으로 결제해 주세요.',
+        COUPON_NOT_USABLE: '이미 썼거나 쓸 수 없는 쿠폰입니다. 쿠폰을 다시 골라 주세요.',
+        COUPON_EXPIRED: '사용 기간이 지난 쿠폰입니다.',
+        COUPON_MIN_ORDER: '쿠폰을 쓸 수 있는 최소 주문 금액에 못 미칩니다.',
+        POINTS_SHORT: '적립금이 모자랍니다. 사용 금액을 확인해 주세요.',
+        POINTS_MIN_USE: '적립금 최소 사용 금액에 못 미칩니다.',
+        DISCOUNT_TOO_LARGE: '할인 금액이 결제 금액보다 큽니다. 적립금 사용 금액을 줄여 주세요.',
+        BAD_DISCOUNT: '쿠폰·적립금 입력을 확인해 주세요.',
       })[code] || ('주문을 생성하지 못했습니다. (' + (code || '네트워크 오류') + ')');
     }
   </script>

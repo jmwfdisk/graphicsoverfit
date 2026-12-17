@@ -1,6 +1,7 @@
 // api/src/toss.js — 토스페이먼츠 API 호출과 상태 변환, 취소.
 
 import { nowIso } from "./util.js";
+import { onOrderClosed } from "./members.js";
 
 const TOSS_API = "https://api.tosspayments.com/v1";
 
@@ -63,5 +64,6 @@ export async function cancelOrder(env, order, { amount, reason, refundAccount } 
   const status = statusFromToss(p, order.status);
   await env.DB.prepare(`UPDATE orders SET status = ?, payment_json = ?, updated_at = ? WHERE order_id = ?`)
     .bind(status, JSON.stringify(p), nowIso(), order.order_id).run();
+  if (status === "CANCELED") await onOrderClosed(env, order);   // 회원 주문 : 쓴 쿠폰·적립금 반환, 구매 적립 회수
   return { ok: true, status, canceledAmount: canceledAmount(p), balanceAmount: p.balanceAmount };
 }

@@ -21,6 +21,23 @@ async function sendEmail(env, { to, subject, text, replyTo }) {
   return { ok: res.ok };
 }
 
+// 여러 통을 한꺼번에 (광고 메일용). 100통씩 묶어 보내고 성공한 통 수를 돌려준다.
+export async function sendBatch(env, mails) {
+  if (!env.RESEND_API_KEY) {
+    console.log("[notify] RESEND_API_KEY 없음 → 메일 묶음 생략:", mails.length, "통", mails[0] && mails[0].subject);
+    return { sent: 0, skipped: true };
+  }
+  let sent = 0;
+  for (let i = 0; i < mails.length; i += 100) {
+    const chunk = mails.slice(i, i + 100).map((m) => ({ from: env.MAIL_FROM, to: [m.to], subject: m.subject, text: m.text, reply_to: env.REPLY_TO, headers: m.headers }));
+    const res = await fetch("https://api.resend.com/emails/batch", {
+      method: "POST", headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify(chunk),
+    });
+    if (res.ok) sent += chunk.length; else console.log("[notify] Resend 묶음 실패", res.status, await res.text());
+  }
+  return { sent };
+}
+
 // 솔라피 알림톡 — 서명 방식(HMAC-SHA256) 인증
 async function sendKakao(env, { templateId, to, variables }) {
   if (!env.SOLAPI_API_KEY || !env.SOLAPI_API_SECRET || !env.KAKAO_PF_ID || !templateId || !to) {
@@ -82,6 +99,7 @@ ${itemLines(items)}
 배송지 : (${shipping.zip}) ${shipping.addr1} ${shipping.addr2}
 결제 완료 후 2~3영업일 내 발송되며, 배송비는 무료입니다.
 
+주문 조회 : ${env.SITE_URL}/Shop/order.html?orderId=${order.order_id}
 교환·반품 : ${env.SITE_URL}/Shop/return.html (수령 후 7일 이내, 단순 변심 시 왕복 배송비 6,000원 고객 부담)
 문의 : ${env.REPLY_TO}
 `,
@@ -107,6 +125,7 @@ ${itemLines(items)}
 배송지 : (${shipping.zip}) ${shipping.addr1} ${shipping.addr2}
 보통 발송 후 1~2일 안에 도착합니다. 송장 번호는 택배사 홈페이지에서 조회할 수 있습니다.
 
+주문 조회 : ${env.SITE_URL}/Shop/order.html?orderId=${order.order_id}
 교환·반품 : ${env.SITE_URL}/Shop/return.html (수령 후 7일 이내, 단순 변심 시 왕복 배송비 6,000원 고객 부담)
 문의 : ${env.REPLY_TO}
 `;

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>주문 조회 | Graphics Overfit</title>
+  <link rel="icon" href="./image/favicon.png" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <style>
+    /* ===== 비회원 주문 조회 : 주문번호 + 연락처 → 주문 상태 ===== */
+    .order-flow { max-width: 660px; margin: 0 auto; }
+    .row { margin-bottom: 14px; }
+    .hint { margin-top: 14px; font-size: 12px; line-height: 1.7; color: var(--muted); }
+    .error { min-height: 16px; margin-top: 10px; font-size: 13px; color: #b8431a; }
+    #orderId { text-transform: uppercase; }
+    .ord-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .ord-id { font-family: var(--mono); font-size: 18px; letter-spacing: 1px; }
+    .ord-date { margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .ord-status { padding: 7px 14px; border: 1px solid var(--ink); border-radius: 30px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .ord-status.on { background: var(--green); }
+    .ord-status.off { border-color: var(--line); color: var(--muted); }
+    .ord-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 20px 0 4px; padding: 0; list-style: none; }
+    .ord-steps li { padding-top: 8px; border-top: 3px solid var(--line); font-size: 12px; color: var(--soft); }
+    .ord-steps li.done { border-color: var(--ink); color: var(--ink); font-weight: 700; }
+    .ord-note { margin-top: 14px; padding: 12px 14px; border: 1px dashed var(--ink); border-radius: 12px; font-size: 13px; line-height: 1.8; }
+    .ord-note b { font-family: var(--mono); }
+    .ord-rows { margin: 6px 0 0; }
+    .ord-rows div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+    .ord-rows dt { color: var(--muted); white-space: nowrap; }
+    .ord-rows dd { margin: 0; text-align: right; }
+    .ord-rows dd.num { font-family: var(--mono); font-weight: 700; }
+    .ord-item { padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+    .ord-item small { display: block; margin-top: 3px; color: var(--muted); }
+    .ord-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+    .copy-btn { margin-left: 8px; padding: 3px 9px; border: 1px solid var(--ink); border-radius: 30px; background: transparent; font-size: 11px; cursor: pointer; }
+    .copy-btn:hover { background: var(--green); }
+    @media (max-width: 768px) { .ord-actions { grid-template-columns: 1fr; } }
+  </style>
+</head>
+
+<body>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="section section--first">
+      <div class="wrap shop-form">
+        <div class="section-head">
+          <p class="label"><span>Shop</span><span>·</span><span>Order status</span></p>
+          <div class="section-head-grid">
+            <h1 class="display display--md">주문 조회<span class="title-dot">.</span></h1>
+            <p class="lead">주문번호와 연락처로 주문 상태와 송장 번호를 확인할 수 있습니다.</p>
+          </div>
+        </div>
+        <div class="order-flow">
+          <form class="card-box" id="lookupForm" novalidate>
+            <div class="row"><label for="orderId">주문번호</label><input id="orderId" placeholder="GOF-000000-XXXXXX" maxlength="17" autocomplete="off" /></div>
+            <div class="row"><label for="phone">주문자 연락처</label><input id="phone" inputmode="tel" placeholder="010-0000-0000" maxlength="13" autocomplete="tel" /></div>
+            <button class="btn-full" id="lookupBtn" type="submit">주문 조회</button>
+            <div class="error" id="err" role="alert"></div>
+            <div class="hint">
+              주문번호는 주문 완료 화면과 주문 확인 메일에 있습니다.<br>
+              주문번호를 찾을 수 없으면 이메일(<span class="mail"></span>)로 문의해 주세요.
+            </div>
+          </form>
+
+          <div class="card-box" id="result" hidden></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="./config.js"></script>
+  <script src="./cart.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const won = n => '₩' + new Intl.NumberFormat('ko-KR').format(n || 0);
+    // "2026-12-17T15:07:08+09:00" 또는 "2026-12-17 06:06:37"(UTC) → "2026. 12. 17 15:07" (한국 시간)
+    function when(v) {
+      if (!v) return '';
+      const d = new Date(/[T]/.test(v) ? v : v.replace(' ', 'T') + 'Z');
+      if (isNaN(d)) return '';
+      const k = new Date(d.getTime() + 9 * 3600000).toISOString();
+      return `${k.slice(0, 4)}. ${k.slice(5, 7)}. ${k.slice(8, 10)} ${k.slice(11, 16)}`;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.mail').forEach(el => el.textContent = GOF_CONFIG.SUPPORT_EMAIL);
+    });
+
+    $('phone').addEventListener('input', (e) => {
+      const d = e.target.value.replace(/\D/g, '').slice(0, 11);
+      e.target.value = d.length > 7 ? d.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3') : d.length > 3 ? d.replace(/(\d{3})(\d+)/, '$1-$2') : d;
+    });
+
+    // 주문 완료 화면·메일에서 넘어오면 주문번호를 미리 채운다 (연락처는 주소에 싣지 않는다)
+    const preset = new URLSearchParams(location.search).get('orderId');
+    if (preset && /^GOF-\d{6}-[A-Z0-9]{6}$/i.test(preset)) { $('orderId').value = preset.toUpperCase(); $('phone').focus(); }
+
+    const STATUS = {
+      READY: ['결제 전', 'off'], FAILED: ['결제 실패', 'off'], WAITING_DEPOSIT: ['입금 대기', ''],
+      PAID: ['결제 완료 · 발송 준비 중', 'on'], SHIPPED: ['발송 완료', 'on'], CANCELED: ['주문 취소', 'off'],
+    };
+    // 토스 가상계좌 은행 코드 → 이름 (목록에 없으면 코드 그대로)
+    const BANKS = { '02': '산업은행', '03': '기업은행', '04': '국민은행', '06': '국민은행', '07': '수협은행', '11': '농협은행', '20': '우리은행', '23': 'SC제일은행', '27': '씨티은행',
+      '31': 'iM뱅크', '32': '부산은행', '34': '광주은행', '35': '제주은행', '37': '전북은행', '39': '경남은행', '45': '새마을금고', '48': '신협', '71': '우체국',
+      '81': '하나은행', '88': '신한은행', '89': '케이뱅크', '90': '카카오뱅크', '92': '토스뱅크' };
+    const RETURN_STATUS = { REQUESTED: '접수됨', APPROVED: '승인됨', REJECTED: '거절됨', EXCHANGED: '교환 완료', REFUNDED: '환불 완료' };
+
+    $('lookupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = $('err'); err.textContent = '';
+      const orderId = $('orderId').value.trim().toUpperCase();
+      const phone = $('phone').value.replace(/\D/g, '');
+      if (!/^GOF-\d{6}-[A-Z0-9]{6}$/.test(orderId)) { err.textContent = '주문번호 형식이 올바르지 않습니다. (예 : GOF-260928-AB12CD)'; return; }
+      if (!/^\d{9,11}$/.test(phone)) { err.textContent = '연락처를 확인해 주세요.'; return; }
+      const btn = $('lookupBtn'); btn.disabled = true;
+      try {
+        const res = await fetch(`${GOF_CONFIG.API_BASE}/orders/lookup?orderId=${encodeURIComponent(orderId)}&phone=${encodeURIComponent(phone)}`);
+        const data = await res.json();
+        if (res.status === 429) { err.textContent = '조회 실패가 반복되어 10분간 차단되었습니다.'; return; }
+        if (!res.ok) { err.textContent = '일치하는 주문이 없습니다. 주문번호와 연락처를 확인해 주세요.' + (data.blockedUntil ? ' (5회 실패로 10분 차단)' : ''); return; }
+        show(data, phone);
+      } catch (_) {
+        err.textContent = '주문을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+      } finally { btn.disabled = false; }
+    });
+
+    function show(o, phone) {
+      const [label, tone] = STATUS[o.status] || [o.status, 'off'];
+      const partial = o.canceledAmount > 0 && o.status !== 'CANCELED';
+      const step = o.status === 'SHIPPED' ? 3 : o.status === 'PAID' ? 2 : o.status === 'WAITING_DEPOSIT' ? 1 : 0;
+      const steps = step ? `<ol class="ord-steps" aria-label="진행 상태">${['주문 접수', '결제 완료', '발송 완료']
+        .map((t, i) => `<li class="${i < step ? 'done' : ''}">${t}</li>`).join('')}</ol>` : '';
+
+      let note = '';
+      if (o.status === 'SHIPPED' && o.trackingNo) {
+        note = `<div class="ord-note">${esc(o.carrier)} · 송장 번호 <b id="trackNo">${esc(o.trackingNo)}</b><button type="button" class="copy-btn" id="copyTrack">복사</button><br>
+          ${o.shippedAt ? esc(when(o.shippedAt)) + ' 발송 · ' : ''}송장 번호는 택배사 홈페이지에서 조회할 수 있습니다.</div>`;
+      } else if (o.status === 'PAID') {
+        note = `<div class="ord-note">결제가 확인되었습니다. 영업일 기준 2~3일 안에 발송하고, 발송하면 메일로 송장 번호를 알려 드립니다.</div>`;
+      } else if (o.status === 'WAITING_DEPOSIT' && o.virtualAccount) {
+        const v = o.virtualAccount;
+        note = `<div class="ord-note">아래 계좌로 입금하시면 결제가 완료됩니다.<br>${esc(BANKS[v.bank] || v.bank)} <b>${esc(v.accountNumber)}</b>${v.dueDate ? `<br>입금 기한 : ${esc(when(v.dueDate))}` : ''}</div>`;
+      } else if (o.status === 'CANCELED') {
+        note = `<div class="ord-note">취소된 주문입니다. 카드 결제는 카드사 사정에 따라 취소 반영까지 3~7영업일이 걸릴 수 있습니다.</div>`;
+      } else if (o.status === 'READY' || o.status === 'FAILED') {
+        note = `<div class="ord-note">결제가 완료되지 않은 주문입니다. 결제 금액이 빠져나갔다면 이메일(${esc(GOF_CONFIG.SUPPORT_EMAIL)})로 문의해 주세요.</div>`;
+      }
+
+      const ret = o.existingReturn
+        ? `<div><dt>교환·반품</dt><dd>${esc(RETURN_STATUS[o.existingReturn.status] || o.existingReturn.status)} (${esc(o.existingReturn.return_id)})</dd></div>` : '';
+      const ship = o.shipping ? `<div><dt>배송지</dt><dd>(${esc(o.shipping.zip)}) ${esc(o.shipping.addr1)} ${esc(o.shipping.addr2 || '')}</dd></div>` : '';
+
+      $('result').innerHTML = `
+        <div class="ord-head">
+          <div><div class="ord-id">${esc(o.orderId)}</div><div class="ord-date">${esc(when(o.approvedAt || o.createdAt))} ${o.approvedAt ? '결제' : '주문'}</div></div>
+          <span class="ord-status ${tone}">${esc(label)}${partial ? ' · 부분 취소' : ''}</span>
+        </div>
+        ${steps}${note}
+        <h2>주문 상품</h2>
+        ${o.items.map(it => `<div class="ord-item">${esc(it.name)}<small>${esc(it.color)} / ${esc(it.size)} × ${esc(it.qty)} · ${won((it.unitPrice || 0) * it.qty)}</small></div>`).join('')}
+        <dl class="ord-rows">
+          <div><dt>결제 금액</dt><dd class="num">${won(o.amount)}</dd></div>
+          ${o.canceledAmount > 0 ? `<div><dt>취소·환불 금액</dt><dd class="num">− ${won(o.canceledAmount)}</dd></div>` : ''}
+          ${o.method ? `<div><dt>결제 수단</dt><dd>${esc(o.method)}</dd></div>` : ''}
+          ${ship}${ret}
+        </dl>
+        <div class="ord-actions">
+          ${o.returnable ? `<a class="btn-full" id="toReturn" href="./return.html">교환·반품 접수</a>` : `<a class="btn-full" href="./Shop.html">스토어로</a>`}
+          <button type="button" class="btn-full ghost" id="again">다른 주문 조회</button>
+        </div>
+        ${!o.returnable && o.reason === 'WINDOW_EXPIRED' ? `<div class="hint">교환·반품 접수 기간이 지났습니다. 문의는 이메일(${esc(GOF_CONFIG.SUPPORT_EMAIL)})로 부탁드립니다.</div>` : ''}`;
+
+      $('lookupForm').hidden = true;
+      $('result').hidden = false;
+      $('again').addEventListener('click', () => { $('result').hidden = true; $('lookupForm').hidden = false; $('orderId').focus(); });
+      const copy = $('copyTrack');
+      if (copy) copy.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(o.trackingNo); copy.textContent = '복사됨'; } catch (_) { copy.textContent = '복사 실패'; }
+      });
+      // 반품 접수 화면이 같은 주문을 바로 열도록 이 탭 안에서만 넘겨 준다
+      const toReturn = $('toReturn');
+      if (toReturn) toReturn.addEventListener('click', () => {
+        try { sessionStorage.setItem('gof_lookup', JSON.stringify({ orderId: o.orderId, phone })); } catch (_) {}
+      });
+      $('result').scrollIntoView({ block: 'nearest' });
+    }
+  </script>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

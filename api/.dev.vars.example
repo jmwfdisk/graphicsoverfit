@@ -12,3 +12,11 @@ KAKAO_TEMPLATE_ORDER=
 KAKAO_TEMPLATE_RETURN=
 KAKAO_TEMPLATE_SHIP=
 ADMIN_PHONE=
+# 회원 로그인 (없으면 그 로그인 버튼이 숨겨진다)
+KAKAO_REST_API_KEY=
+KAKAO_CLIENT_SECRET=
+KAKAO_ADMIN_KEY=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# 로컬 전용 : 1 이면 login.html 에 "시험 회원으로 로그인" 버튼이 나온다 (localhost 에서만 동작)
+DEV_LOGIN=1

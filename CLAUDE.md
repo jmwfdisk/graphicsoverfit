@@ -68,10 +68,14 @@ look book/Model.html                    # "COMING SOON" 안내만
 Shop/Shop.html                          # 스토어 목록 + 상세 모달(옵션·장바구니). ?p=상품id 로 바로 열림
 Shop/checkout.html                      # 주문서 + 토스 결제위젯
 Shop/success.html, fail.html            # 결제 결과
+Shop/login.html                         # 회원 로그인·가입 (카카오 · 구글. 비밀번호 없음). 로그인 뒤 #ticket / 처음이면 #join 으로 돌아옴
+Shop/mypage.html                        # 마이페이지 (적립금·쿠폰·코드 등록·주문 내역·내 정보·광고 수신·탈퇴). 로그인 안 했으면 login.html 로
+Shop/order.html                         # 비회원 주문 조회 (주문번호 + 연락처 → 상태·송장·취소 금액, 반품 접수로 연결). ?orderId= 로 주문번호 미리 채움
 Shop/return.html                        # 교환·반품 접수 (주문 조회 → 접수 → 완료)
 Shop/terms.html, privacy.html           # 약관·개인정보처리방침
 assets/site.css, site.js                # ★ 공용 스타일·셸 (전 페이지). 같은 폴더의 `site 2.css`·`site 2.js`는 옛 사본(미추적) — 참조·수정 금지
 Shop/config.js, products.js, cart.js    # ★ 공용 스크립트 (설정·사업자 정보 / 상품 목록 로더 / 장바구니)
+Shop/member.js                          # 회원 로그인 상태 (`GOFMember` — 토큰 보관·API 호출·로그아웃). 회원 기능을 쓰는 페이지만 config.js 다음에 로드
 image/                                  # 루트 공용 이미지 (mainlogo2.png = 메뉴 로고, 슬라이더, 팝업)
 api/                                    # Cloudflare Worker + D1 (결제·주문·반품 API + 상품 DB + 관리자 페이지). GitHub Pages가 서빙해도 무해
 api/public/admin/                       # 관리자 화면 (Worker가 /admin/ 으로 서빙. index.html·admin.css·admin.js)
@@ -97,7 +101,7 @@ api/public/admin/                       # 관리자 화면 (Worker가 /admin/ �
 ```
 
 - **로드 순서가 중요** : site.js가 동기 실행으로 푸터(`[data-legal-footer]`)와 `.cart-badge` 자리를 만든 뒤, config.js·cart.js의 `DOMContentLoaded` 핸들러가 그 자리를 채운다. site.js를 `defer`/`async`로 바꾸거나 앞에 두면 사업자 정보·뱃지가 비게 된다.
-- **상단 메뉴** `.top-nav` : 떠 있는 캡슐 3개 — 왼쪽 드롭다운(Look Book / New & Trending / Shop, `MENU` 배열), 가운데 로고(`.nav-brand`, 스크롤 60px 넘으면 `.scrolled`로 로고만 남김 — `--spring` 곡선으로 폭 전환), 오른쪽 Cart 뱃지 + Brand store. 768px 이하는 `☰ Menu` → `.mobile-menu` 패널.
+- **상단 메뉴** `.top-nav` : 떠 있는 캡슐 3개 — 왼쪽 드롭다운(Look Book / New & Trending / Shop, `MENU` 배열. Shop 아래에 BRAND Store · 주문 조회 · MUSINSA Store), 가운데 로고(`.nav-brand`, 스크롤 60px 넘으면 `.scrolled`로 로고만 남김 — `--spring` 곡선으로 폭 전환), 오른쪽 Login(로그인 상태면 My → 마이페이지, `[data-member-link]`) + Cart 뱃지 + Brand store. 768px 이하는 `☰ Menu` → `.mobile-menu` 패널.
 - **구역 이동 버튼** `.jump` : `main` 바로 아래 `<section>` 단위로 위·아래 이동 → 본문 구역은 `main > section`으로 둘 것.
 - **푸터** : 큰 브랜드 글씨 + 사이트맵 4칸(Shop / Explore / Brand / Coming soon) + 법정 표시(`GOF_legalFooterHTML`) + © 줄. Brand Culture는 graphicsoverfit.com 새 탭, Concept art·Design Studio는 "Coming soon" 칸(링크 없음).
 
@@ -136,18 +140,24 @@ api/public/admin/                       # 관리자 화면 (Worker가 /admin/ �
 
 - 계획·결정 이력: `doc/Shop_직접구매_토스페이먼츠_연동계획.md`, `doc/관리자페이지_구축계획.md`. 결제는 토스페이먼츠 결제위젯 v2, 승인은 Worker가 수행.
 - **상품의 원본은 D1 `products` 테이블 하나** (관리자 페이지에서 편집). 스토어 화면은 `GET /products`로 읽고, 서버의 주문 금액 계산(`catalog.js` `priceItems`)도 같은 테이블을 읽는다. **상품·가격·품절을 코드에서 고치지 말 것** — `Shop/products.js`는 목록을 받아 화면용 모양으로 바꾸는 로더일 뿐이다. 서버는 클라이언트가 보낸 금액을 무시한다.
-- Worker 모듈(`api/src/`) : `index.js`(라우팅 + 손님용 라우트) · `admin.js`(관리자 API) · `catalog.js`(상품 조회·금액 계산·상품 저장 검증) · `toss.js`(토스 호출·취소·상태 변환) · `notify.js`(Resend 메일, 솔라피 알림톡 — 키 없으면 로그만. 2026-12-17 현재 메일은 실제 발송, 알림톡은 미연동. 발신 `support@graphicsoverfit.com`은 발신 전용이고 답장·관리자 알림은 `ADMIN_EMAIL`·`REPLY_TO`로 간다) · `util.js`(공용 도구·요청 제한).
-- 손님용 라우트 : `GET /products`(60초 캐시), `GET /img/:id`(올린 사진), `POST /orders`, `/payments/confirm`, `/webhooks/toss`, `GET /orders/lookup`, `POST /returns`, `GET /health`. 요청 제한 : IP당 10분에 주문 생성 20회·승인 시도 30회(429 `TOO_MANY_REQUESTS`), 주문 조회 5회 실패 → 10분 차단. 승인 실패는 주문을 `FAILED`로 닫지 않고 `READY`로 둔다(재시도 허용).
+- Worker 모듈(`api/src/`) : `index.js`(라우팅 + 손님용 라우트) · `admin.js`(관리자 API) · `catalog.js`(상품 조회·금액 계산·상품 저장 검증) · `toss.js`(토스 호출·취소·상태 변환) · `members.js`(회원 로그인·마이페이지 API·쿠폰/적립금 계산과 예약) · `admin-members.js`(관리자의 회원·쿠폰·혜택·광고 메일 API) · `auth.js`(해시·토큰 도구) · `notify.js`(Resend 메일, 솔라피 알림톡 — 키 없으면 로그만. 2026-12-17 현재 메일은 실제 발송, 알림톡은 미연동. 발신 `support@graphicsoverfit.com`은 발신 전용이고 답장·관리자 알림은 `ADMIN_EMAIL`·`REPLY_TO`로 간다) · `util.js`(공용 도구·요청 제한).
+- 손님용 라우트 : `GET /products`(60초 캐시), `GET /img/:id`(올린 사진), `POST /orders`, `/payments/confirm`, `/webhooks/toss`, `GET /orders/lookup`(주문 조회·반품 접수 공용 — 상태·송장·취소 금액·배송지·입금 계좌), `POST /returns`, `GET /health`. 요청 제한 : IP당 10분에 주문 생성 20회·승인 시도 30회(429 `TOO_MANY_REQUESTS`), 주문 조회 5회 실패 → 10분 차단. 승인 실패는 주문을 `FAILED`로 닫지 않고 `READY`로 둔다(재시도 허용).
 - **관리자 페이지** : 배포 주소 `https://gof-shop-api.k-market-pages.workers.dev/admin/`. 짧은 주소 `graphicsoverfit.co.kr/admin`(루트 `admin/index.html`이 그리로 넘김). 푸터 © 줄에 작은 `Admin` 링크(`.footer-admin`, `assets/site.js`)가 이 짧은 주소로 간다. 화면은 `api/public/admin/`(wrangler `[assets]`), API는 `/admin/api/*`.
   - 로그인 : 이메일 + 비밀번호(PBKDF2 해시, D1 `admins`) → HttpOnly·SameSite=Strict 세션 쿠키 12시간(`admin_sessions`, 토큰은 해시로 저장). 로그인 시도 IP당 10분 10회. 계정은 `npm run add-admin`으로만 만든다(시크릿 `ADMIN_TOKEN`·옛 `/admin/cancel`은 없앴다).
   - 값을 바꾸는 요청은 같은 출처 + `X-GOF-Admin: 1` 헤더 필수, 관리자 API에는 CORS 허용 헤더를 붙이지 않는다. 바꾼 내용은 `admin_log`에 남는다.
   - `api/public/_headers`의 CSP가 **인라인 스크립트·인라인 style 속성을 막는다** → 관리자 화면에는 `style="…"`·`onclick="…"`를 쓰지 말고 `admin.css` 클래스와 `addEventListener`를 쓸 것. 화면에 넣는 값은 모두 `esc()`.
+  - 회원 메뉴 : 회원관리(검색·광고 수신 필터·상세에서 적립금 조정·쿠폰 지급·메모), 쿠폰 · 혜택(쿠폰 만들기·중지·전체/수신 동의 회원에게 지급, 적립률·최소 사용 적립금·가입 적립금·가입 쿠폰), 메일 발송(광고 메일 — 시험 발송, 수신 동의 회원에게 발송, 기록).
   - 기능 : 주문 목록(탭·검색·CSV)·상세(발송 처리 → 고객에게 메일·알림톡, 메모, 전액·부분 취소 → 고객에게 취소 안내 메일), 교환·반품(승인·거절·교환 완료·환불 → 환불 안내 메일), 상품(추가·수정·삭제·사진 올리기·색상×사이즈 품절·한정 판매 종료일), 스토어 설정(안내 문구·메인 제품 칸·변경 기록).
+- **회원 (카카오 · 구글 로그인, 비밀번호 없음)** : 사이트와 API의 도메인이 달라 쿠키 대신 **Bearer 토큰**을 쓴다(브라우저 `localStorage["gof_member"]`, 서버에는 해시만 `member_sessions`, 30일). 흐름 : `GET /auth/{kakao|google}/start?origin=` → 제공자 → `/auth/{…}/callback` → `Shop/login.html#ticket=`(기존 회원, `POST /auth/exchange`) 또는 `#join=`(처음, `POST /auth/join` — 이름·연락처·이메일 + 만 14세·약관·개인정보 필수 동의, 광고 수신 선택). 같은 확인된 이메일이면 카카오·구글이 한 회원으로 묶인다. 키(`KAKAO_REST_API_KEY`, `GOOGLE_CLIENT_ID`·`GOOGLE_CLIENT_SECRET`)가 없는 방법은 버튼이 숨겨진다. 로컬은 `.dev.vars`의 `DEV_LOGIN=1`로 가짜 시험 회원 로그인(`login.html?as=숫자`, localhost 전용 — 배포 환경에 넣지 말 것).
+  - 회원 라우트 : `GET/POST /me`, `/me/orders`, `/me/points`, `POST /me/coupons`(코드 등록), `/me/withdraw`, `/auth/logout`, `GET /unsubscribe`(메일의 수신 거부 링크).
+  - **할인** : 주문서가 `Authorization` + `memberCouponId`·`pointsUse`를 보내면 서버가 할인액을 계산하고(`prepareDiscount`), `orders.amount`는 **할인 뒤 실제 결제 금액**, 내역은 `orders.discount_json`. 쿠폰·적립금은 **주문을 만들 때 잡아 두고**, 같은 회원이 새 주문을 만들거나 30분이 지나면 풀린다(풀린 주문의 승인은 `DISCOUNT_EXPIRED`로 거절). 결제 완료 시 구매 적립(`onOrderPaid`, 실결제액 × 적립률), 전액 취소·실패 시 쿠폰·적립금 반환 + 구매 적립 회수(`onOrderClosed`). **부분 취소·반품 환불은 자동 조정 없음** — 관리자가 회원관리에서 직접 반영.
+  - 혜택 값은 `settings`의 `member` 키(적립률 0~20%, 최소 사용 적립금, 가입 적립금, 가입 쿠폰). 쿠폰 조건은 만든 뒤 못 고친다(중지 후 새로).
+  - 광고 메일 : 제목에 "(광고)" 자동, 본문 아래 발신자·수신 거부 링크, 한국 시간 21~08시 발송 차단, 한 번에 300명까지.
 - 주문 상태 : `READY`(결제 전) → `PAID`(발송 대기) → `SHIPPED`(발송 완료) / `WAITING_DEPOSIT`(가상계좌 입금 대기) / `CANCELED` / `FAILED`. 부분 취소는 상태를 바꾸지 않고 `payment_json.cancels`에만 남는다. `SHIPPED`는 토스가 모르는 상태라 `statusFromToss(p, current)`가 유지한다.
 - 상품 규칙 : 품절은 색상별 사이즈 배열(`sold_out_json`) — 전 색상 품절이면 카드에 SOLD OUT 덮개, 선택 색상이 전 사이즈 품절이면 모달의 장바구니·바로 구매 비활성, 모달은 품절이 아닌 첫 색상을 기본 선택. **한정 판매 종료일(`limited_until`)은 그날까지 팔고, 지나면 서버가 `SALE_ENDED`로 주문을 거절**하고 화면은 "판매 종료"로 바뀐다(한국 시간 기준). 종료 전에는 카드 이미지 상자 하단 중앙·모달 가격 아래에 종료 알약(768px 이하에서는 연도를 뺀 `.limited-short`). 무신사 상품 번호가 없으면 모달의 무신사 링크 숨김. 숨김(`HIDDEN`) 상품은 스토어·메인 어디에도 안 나오고 주문도 안 된다.
 - 상품 사진 : 사이트에 있는 파일은 `Shop/image/…` 같은 사이트 기준 경로로, 관리자가 올린 사진은 D1 `images` 테이블에 저장되어 `/img/ID`로 서빙된다(R2는 계정에서 꺼져 있어 쓰지 않음. 화면에서 긴 변 1400px JPEG로 줄여 올리고 서버 한도 1.5MB). 설명은 일반 글(한 줄 = 한 항목)로 저장하고 `products.js`가 공통 문구·사이즈표와 합쳐 HTML로 만든다.
 - 메인 `index.html` 제품 칸은 설정의 `featured`대로 다시 그린다(HTML에 적힌 4칸은 상품 목록을 못 받았을 때의 기본값). 스토어 제목 아래 안내 문구(`#storeNotice`)도 설정값이고 비우면 사라진다.
-- D1 테이블 : `orders`·`returns`·`lookup_attempts`·`rate_limits`·`products`·`images`·`settings`·`admins`·`admin_sessions`·`admin_log`. 새 DB는 `schema.sql` + `seed-products.sql`(기본 상품 5개). **`schema.sql`을 바꾸면 `npm run db:remote` → `npm run deploy` 순서**, 기존 테이블에 열을 더할 때는 `migrate-*.sql`을 따로 만들어 한 번만 실행(`ALTER TABLE`은 재실행하면 오류).
+- D1 테이블 : `orders`·`returns`·`lookup_attempts`·`rate_limits`·`products`·`images`·`settings`·`admins`·`admin_sessions`·`admin_log`, 회원용 `members`·`member_sessions`·`auth_tickets`·`coupons`·`member_coupons`·`point_log`·`campaigns`. 새 DB는 `schema.sql` + `seed-products.sql`(기본 상품 5개). **`schema.sql`을 바꾸면 `npm run db:remote` → `npm run deploy` 순서**, 기존 테이블에 열을 더할 때는 `migrate-*.sql`을 따로 만들어 한 번만 실행(`ALTER TABLE`은 재실행하면 오류).
 - Worker 설정 : 비밀 아닌 값(`ALLOWED_ORIGINS`, `ADMIN_EMAIL`, `REPLY_TO`, `MAIL_FROM`, `SITE_URL`)은 `api/wrangler.toml` `[vars]`, 시크릿 이름 목록은 같은 파일 주석에 있음(발송 안내 알림톡은 `KAKAO_TEMPLATE_SHIP`).
 - `Shop/config.js`: `API_BASE`는 localhost면 `http://localhost:8787`(wrangler dev), 아니면 배포된 `https://gof-shop-api.k-market-pages.workers.dev`. `TOSS_CLIENT_KEY`만 여기 둔다. **시크릿 키는 `api/.dev.vars`(git 미추적)·`wrangler secret`에만**.
 - `Shop/products.js` 사용법 : `GOF.ready.then(() => { … GOF_PRODUCTS … })`. 브라우저에 보관해 둔 목록(`localStorage["gof_products_v1"]`)으로 먼저 그리고, 새 목록이 오면 `gof:products` 이벤트가 난다. 금액이 중요한 주문서는 `GOF.fresh`(서버 응답)를 기다린다. `config.js` 다음, `cart.js` 앞에 로드.
@@ -178,7 +188,7 @@ api/public/admin/                       # 관리자 화면 (Worker가 /admin/ �
 - **콜론은 앞뒤 모두 띄어쓴다**: `시행일 : 2026-10-01`, `주문번호 : GOF-…`. 화면 문구, 약관·방침, 알림 메일·알림톡 본문 등 사용자에게 보이는 모든 텍스트에 적용. CSS·JS 코드와 URL은 제외.
 - 사업자 정보(상호·대표·주소·전화·사업자등록번호·통신판매업신고·책임자·시행일)는 `Shop/config.js`의 `GOF_BUSINESS` 한 곳에서만 관리. 페이지에는 `<span data-biz="키">`로 참조.
 - 코드 주석에는 요청 출처·날짜("사용자 요청으로" 등)를 적지 않는다. 그런 이력은 `doc/개발일지.md`에만.
-- 배송·교환 정책 문구는 여러 곳에 있다 : `index.html` FAQ, `Shop/Shop.html` 모달의 "배송 · 교환/반품 안내", `Shop/checkout.html` 동의 문구, `Shop/return.html`, `Shop/success.html`, `api/src/notify.js`(주문·발송·반품 메일). 정책이 바뀌면 전부 함께 고칠 것.
+- 배송·교환 정책 문구는 여러 곳에 있다 : `index.html` FAQ, `Shop/Shop.html` 모달의 "배송 · 교환/반품 안내", `Shop/checkout.html` 동의 문구, `Shop/return.html`, `Shop/success.html`, `api/src/notify.js`(주문·발송·반품 메일). 정책이 바뀌면 전부 함께 고칠 것. 회원·쿠폰·적립금 규칙은 `Shop/terms.html` 제14~16조와 `Shop/privacy.html`에도 적혀 있다.
 
 ## 참고 사항
 

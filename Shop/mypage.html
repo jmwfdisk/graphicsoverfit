@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>마이페이지 | Graphics Overfit</title>
+  <link rel="icon" href="./image/favicon.png" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <style>
+    /* ===== 마이페이지 : 적립금 · 쿠폰 · 주문 내역 · 내 정보 ===== */
+    .my { max-width: 760px; margin: 0 auto; }
+    .my .card-box { margin-bottom: 16px; }
+    .my-top { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .my-top .card-box { margin-bottom: 0; }
+    .my-num { margin-top: 6px; font-size: 30px; font-weight: 950; letter-spacing: -0.04em; }
+    .my-sub { margin-top: 6px; font-size: 12px; line-height: 1.7; color: var(--muted); }
+    .my-list { margin: 10px 0 0; padding: 0; list-style: none; }
+    .my-list li { padding: 12px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+    .my-list li:last-child { border-bottom: 0; }
+    .my-list small { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .my-list .off { color: var(--soft); }
+    .ord-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ord-top b { font-family: var(--mono); font-weight: 400; letter-spacing: 0.5px; }
+    .tag { padding: 4px 10px; border: 1px solid var(--ink); border-radius: 30px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .tag.on { background: var(--green); }
+    .tag.off { border-color: var(--line); color: var(--muted); }
+    .track { font-family: var(--mono); }
+    .inline { display: flex; gap: 8px; margin-top: 12px; }
+    .inline input { flex: 1; text-transform: uppercase; }
+    .btn-small { padding: 0 18px; border: 1px solid var(--ink); border-radius: 30px; background: transparent; font-size: 12px; white-space: nowrap; cursor: pointer; }
+    .btn-small:hover { background: var(--ink); color: var(--paper); }
+    .row { margin-bottom: 14px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .shop-form .agree { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 16px; font-family: inherit; font-size: 13px; letter-spacing: 0; line-height: 1.6; color: var(--ink); }
+    .agree input { flex: none; margin-top: 3px; }
+    .msg { min-height: 16px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .msg.bad { color: #b8431a; }
+    .my-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 13px; }
+    .linklike { padding: 0; border: 0; background: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 13px; }
+    .linklike:hover { color: var(--ink); }
+    .pt-plus { color: var(--ink); font-weight: 700; }
+    .pt-minus { color: #b8431a; font-weight: 700; }
+    @media (max-width: 768px) { .my-top, .grid2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+
+<body>
+  <div id="site-header"></div>
+
+  <main id="main">
+    <section class="section section--first">
+      <div class="wrap shop-form">
+        <div class="section-head">
+          <p class="label"><span>Shop</span><span>·</span><span>My page</span></p>
+          <div class="section-head-grid">
+            <h1 class="display display--md">마이페이지<span class="title-dot">.</span></h1>
+            <p class="lead" id="hello">불러오는 중입니다…</p>
+          </div>
+        </div>
+
+        <div class="my" id="my" hidden>
+          <div class="my-top">
+            <div class="card-box"><p class="label">적립금</p><div class="my-num" id="points">0원</div><div class="my-sub" id="pointRule"></div></div>
+            <div class="card-box"><p class="label">쓸 수 있는 쿠폰</p><div class="my-num" id="couponCount">0장</div><div class="my-sub">주문서에서 고를 수 있습니다.</div></div>
+          </div>
+
+          <div class="card-box">
+            <h2>주문 내역</h2>
+            <ul class="my-list" id="orders"></ul>
+          </div>
+
+          <div class="card-box">
+            <h2>쿠폰</h2>
+            <ul class="my-list" id="coupons"></ul>
+            <form class="inline" id="codeForm" novalidate>
+              <input id="code" maxlength="30" placeholder="쿠폰 코드 입력" autocomplete="off" aria-label="쿠폰 코드" />
+              <button class="btn-small" type="submit">등록</button>
+            </form>
+            <div class="msg" id="codeMsg" role="status"></div>
+          </div>
+
+          <div class="card-box">
+            <h2>적립금 내역</h2>
+            <ul class="my-list" id="pointLog"></ul>
+          </div>
+
+          <form class="card-box" id="profile" novalidate>
+            <h2>내 정보</h2>
+            <div class="grid2">
+              <div class="row"><label for="pName">이름</label><input id="pName" maxlength="40" autocomplete="name" /></div>
+              <div class="row"><label for="pPhone">연락처</label><input id="pPhone" inputmode="tel" maxlength="13" autocomplete="tel" /></div>
+            </div>
+            <div class="row"><label for="pEmail">이메일</label><input id="pEmail" type="email" maxlength="120" autocomplete="email" /></div>
+            <div class="row"><label for="pZip">기본 배송지</label>
+              <div class="inline"><input id="pZip" readonly placeholder="우편번호" /><button type="button" class="btn-small" id="findZip">우편번호 찾기</button></div>
+            </div>
+            <div class="row"><input id="pAddr1" readonly placeholder="주소" aria-label="주소" /></div>
+            <div class="row"><input id="pAddr2" maxlength="200" placeholder="상세 주소" aria-label="상세 주소" /></div>
+            <label class="agree"><input type="checkbox" id="pMarketing"> <span>할인·신상품 소식을 이메일로 받습니다 (선택)</span></label>
+            <button class="btn-full" type="submit" id="saveBtn">저장</button>
+            <div class="msg" id="saveMsg" role="status"></div>
+            <div class="my-sub" id="linked"></div>
+          </form>
+
+          <div class="my-foot">
+            <button type="button" class="linklike" id="logout">로그아웃</button>
+            <button type="button" class="linklike" id="withdraw">회원 탈퇴</button>
+          </div>
+          <div class="msg bad" id="footMsg" role="alert"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+  <script src="./config.js"></script>
+  <script src="./member.js"></script>
+  <script src="./cart.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const won = n => new Intl.NumberFormat('ko-KR').format(n || 0) + '원';
+    const fmtPhone = (v) => { const d = String(v).replace(/\D/g, '').slice(0, 11); return d.length > 7 ? d.replace(/(\d{3})(\d{3,4})(\d{4})/, '$1-$2-$3') : d.length > 3 ? d.replace(/(\d{3})(\d+)/, '$1-$2') : d; };
+    // 서버 시각(UTC 또는 +09:00 표기) → "2026. 12. 17" (한국 날짜)
+    function day(v) {
+      if (!v) return '';
+      const d = new Date(/T/.test(v) ? v : v.replace(' ', 'T') + 'Z');
+      if (isNaN(d)) return String(v).slice(0, 10).replace(/-/g, '. ');
+      return new Date(d.getTime() + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, '. ');
+    }
+    const STATUS = { WAITING_DEPOSIT: ['입금 대기', ''], PAID: ['발송 준비 중', 'on'], SHIPPED: ['발송 완료', 'on'], CANCELED: ['주문 취소', 'off'] };
+
+    if (!GOFMember.loggedIn) GOFMember.goLogin(location.href);
+
+    function paint(d) {
+      const m = d.member;
+      $('hello').textContent = m.name + '님, 안녕하세요.';
+      $('points').textContent = won(m.points);
+      const b = d.benefits || {};
+      $('pointRule').textContent = (b.pointRate > 0 ? `구매 금액의 ${b.pointRate}% 적립` : '적립 없음') + (b.pointMinUse > 0 ? ` · ${won(b.pointMinUse)}부터 사용` : '');
+      const usable = d.coupons.filter(c => c.state === 'USABLE');
+      $('couponCount').textContent = usable.length + '장';
+      $('coupons').innerHTML = d.coupons.length ? d.coupons.map(c => `<li class="${c.state === 'USABLE' ? '' : 'off'}">${esc(c.name)}
+        <small>${esc(c.text)} · ${c.state === 'USED' ? '사용함' : c.state === 'EXPIRED' ? '기간 만료' : c.expiresAt ? esc(c.expiresAt.replace(/-/g, '. ')) + '까지' : '기한 없음'}</small></li>`).join('')
+        : '<li class="off">받은 쿠폰이 없습니다.</li>';
+      $('pName').value = m.name; $('pPhone').value = fmtPhone(m.phone); $('pEmail').value = m.email;
+      $('pZip').value = m.zip; $('pAddr1').value = m.addr1; $('pAddr2').value = m.addr2; $('pMarketing').checked = m.marketing;
+      $('linked').textContent = '연결된 로그인 : ' + [m.kakao && '카카오', m.google && '구글'].filter(Boolean).join(' · ') + ' · 가입 ' + day(m.createdAt);
+      $('my').hidden = false;
+    }
+
+    async function load() {
+      const [me, orders, points] = await Promise.all([GOFMember.api('/me'), GOFMember.api('/me/orders'), GOFMember.api('/me/points')]);
+      if (me.status === 401) return GOFMember.goLogin(location.href);
+      if (!me.ok) { $('hello').textContent = '정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'; return; }
+      paint(me.data);
+      const list = (orders.data && orders.data.orders) || [];
+      $('orders').innerHTML = list.length ? list.map(o => {
+        const [label, tone] = STATUS[o.status] || [o.status, 'off'];
+        const first = o.items[0] || {}, more = o.items.length - 1;
+        const disc = [o.couponDiscount > 0 && `쿠폰 −${won(o.couponDiscount)}`, o.pointsUsed > 0 && `적립금 −${won(o.pointsUsed)}`, o.pointsEarned > 0 && `적립 +${won(o.pointsEarned)}`].filter(Boolean).join(' · ');
+        return `<li><div class="ord-top"><b>${esc(o.orderId)}</b><span class="tag ${tone}">${esc(label)}</span></div>
+          <small>${esc(day(o.approvedAt || o.createdAt))} · ${esc(first.name || '')} ${esc(first.color || '')} / ${esc(first.size || '')}${more > 0 ? ` 외 ${more}건` : ''} · ${won(o.amount)}</small>
+          ${disc ? `<small>${esc(disc)}</small>` : ''}
+          ${o.status === 'SHIPPED' && o.trackingNo ? `<small>${esc(o.carrier)} · 송장 번호 <span class="track">${esc(o.trackingNo)}</span></small>` : ''}</li>`;
+      }).join('') : '<li class="off">주문 내역이 없습니다.</li>';
+      const log = (points.data && points.data.log) || [];
+      $('pointLog').innerHTML = log.length ? log.map(r => `<li><span class="${r.delta > 0 ? 'pt-plus' : 'pt-minus'}">${r.delta > 0 ? '+' : '−'}${won(Math.abs(r.delta))}</span> ${esc(r.reason)}
+        <small>${esc(day(r.at))}${r.orderId ? ' · ' + esc(r.orderId) : ''}</small></li>`).join('') : '<li class="off">적립금 내역이 없습니다.</li>';
+    }
+    if (GOFMember.loggedIn) load().catch(() => { $('hello').textContent = '서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.'; });
+
+    // 쿠폰 코드
+    $('codeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = $('codeMsg'); msg.className = 'msg'; msg.textContent = '';
+      const code = $('code').value.trim();
+      if (!code) return;
+      const res = await GOFMember.api('/me/coupons', { method: 'POST', body: { code } });
+      if (!res.ok) { msg.className = 'msg bad'; msg.textContent = ({ ALREADY_HAVE: '이미 받은 쿠폰입니다.', TOO_MANY_REQUESTS: '요청이 너무 많습니다. 10분 뒤 다시 시도해 주세요.' })[res.data.error] || '쿠폰 코드를 확인해 주세요.'; return; }
+      $('code').value = ''; msg.textContent = '쿠폰을 등록했습니다.';
+      load();
+    });
+
+    // 내 정보
+    $('pPhone').addEventListener('input', (e) => { e.target.value = fmtPhone(e.target.value); });
+    $('findZip').addEventListener('click', () => {
+      new daum.Postcode({ oncomplete(data) { $('pZip').value = data.zonecode; $('pAddr1').value = data.roadAddress || data.jibunAddress; $('pAddr2').focus(); } }).open();
+    });
+    $('profile').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = $('saveMsg'); msg.className = 'msg'; msg.textContent = '';
+      $('saveBtn').disabled = true;
+      try {
+        const res = await GOFMember.api('/me', { method: 'POST', body: {
+          name: $('pName').value.trim(), phone: $('pPhone').value, email: $('pEmail').value.trim(),
+          zip: $('pZip').value, addr1: $('pAddr1').value, addr2: $('pAddr2').value.trim(), marketing: $('pMarketing').checked } });
+        if (!res.ok) { msg.className = 'msg bad'; msg.textContent = ({ name: '이름을 확인해 주세요.', phone: '연락처를 확인해 주세요.', email: '이메일을 확인해 주세요.', zip: '배송지를 확인해 주세요.' })[res.data.field] || '저장하지 못했습니다.'; return; }
+        GOFMember.set(GOFMember.token, res.data.member);
+        $('hello').textContent = res.data.member.name + '님, 안녕하세요.';
+        msg.textContent = '저장했습니다.';
+      } catch (_) { msg.className = 'msg bad'; msg.textContent = '서버에 연결하지 못했습니다.'; }
+      finally { $('saveBtn').disabled = false; }
+    });
+
+    $('logout').addEventListener('click', async () => { await GOFMember.logout(); location.href = './Shop.html'; });
+    // 탈퇴는 되돌릴 수 없으므로 두 번 눌러야 실행한다
+    let armed = false;
+    $('withdraw').addEventListener('click', async () => {
+      if (!armed) {
+        armed = true; $('withdraw').textContent = '한 번 더 누르면 탈퇴합니다';
+        $('footMsg').textContent = '탈퇴하면 적립금과 쿠폰이 사라지고 되돌릴 수 없습니다. 주문 기록은 법에서 정한 기간 동안 보관됩니다.';
+        setTimeout(() => { armed = false; $('withdraw').textContent = '회원 탈퇴'; $('footMsg').textContent = ''; }, 8000);
+        return;
+      }
+      const res = await GOFMember.api('/me/withdraw', { method: 'POST', body: { confirm: true } });
+      if (!res.ok) { $('footMsg').textContent = '탈퇴하지 못했습니다. 잠시 후 다시 시도해 주세요.'; return; }
+      GOFMember.clear();
+      location.href = './Shop.html';
+    });
+  </script>
+  <script src="../assets/site.js"></script>
+</body>
+</html>

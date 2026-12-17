@@ -77,6 +77,7 @@
         ORDER_NOT_FOUND: '주문을 찾을 수 없습니다.',
         TOO_MANY_REQUESTS: '요청이 너무 많습니다. 10분 뒤 다시 시도해 주세요.',
         ORDER_NOT_PAYABLE: '이미 처리되었거나 결제할 수 없는 주문입니다.',
+        DISCOUNT_EXPIRED: '주문서를 오래 열어 두어 쿠폰·적립금 적용이 풀렸습니다. 결제되지 않았으니 주문서에서 다시 시도해 주세요.',
       })[code] || '결제 승인에 실패했습니다.';
     }
 
@@ -96,7 +97,8 @@
         <div class="items">${items}</div>
         ${va}
         <div class="note">
-          주문번호는 교환·반품 접수 시 필요하니 보관해 주세요. 주문 확인 메일을 발송했습니다.<br>
+          주문번호는 주문 조회와 교환·반품 접수에 필요하니 보관해 주세요. 주문 확인 메일을 발송했습니다.<br>
+          주문 상태·송장 번호 : <a href="./order.html?orderId=${encodeURIComponent(d.orderId || '')}">주문 조회</a><br>
           교환·반품 : 수령 후 7일 이내 <a href="./return.html">반품 접수</a>, 또는 이메일(${esc(GOF_CONFIG.SUPPORT_EMAIL)})<br>
           단순 변심 시 왕복 배송비 6,000원 고객 부담
         </div>

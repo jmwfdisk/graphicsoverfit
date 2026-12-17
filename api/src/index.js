@@ -8,13 +8,15 @@
 //   GET  /products             스토어 화면용 상품 목록 + 스토어 설정
 //   GET  /img/:id              관리자가 올린 상품 사진
 //   /admin/api/*               관리자 API (세션 쿠키) — admin.js. 관리자 화면은 public/admin/ 정적 파일
+//   /auth/* · /me/*          회원 로그인(카카오·구글) · 내 정보·주문·쿠폰·적립금 — members.js (Authorization: Bearer 토큰)
 //   GET  /health
 
 import { priceItems, loadProducts, loadSettings, saleEnded, RETURN_SHIPPING_FEE } from "./catalog.js";
 import { notifyOrderPaid, notifyReturnReceived } from "./notify.js";
 import { json, readJson, nowIso, digits, clientIp, kstDate, yymmdd, randomCode, rateLimited } from "./util.js";
-import { tossFetch, statusFromToss } from "./toss.js";
+import { tossFetch, statusFromToss, canceledAmount } from "./toss.js";
 import { handleAdmin } from "./admin.js";
+import { handleMember, isMemberPath, memberOf, prepareDiscount, reserveDiscount, releaseStale, discountReleased, onOrderPaid, onOrderClosed } from "./members.js";
 
 const RETURN_WINDOW_DAYS = 14; // 폼 허용 기간 (승인일 기준). 실제 7일 규정은 관리자가 수령일로 판단
 const LOOKUP_MAX_FAILS = 5;
@@ -39,6 +41,12 @@ export default {
 
     try {
       if (request.method === "GET" && url.pathname.startsWith("/img/")) return await serveImage(env, url.pathname.slice(5));
+      if (isMemberPath(url.pathname)) {
+        const r = await handleMember(request, env, ctx, url);
+        if (r.status >= 300 && r.status < 400) return r;   // 로그인 왕복의 주소 이동은 그대로 보낸다
+        for (const [k, v] of Object.entries(cors)) r.headers.set(k, v);
+        return r;
+      }
       const route = `${request.method} ${url.pathname}`;
       let res;
       switch (route) {
@@ -123,6 +131,19 @@ async function createOrder(request, env) {
   const priced = await priceItems(env, body.items);
   if (!priced.ok) return json({ error: priced.error }, 400);
 
+  // 회원 주문 : 로그인 토큰이 실려 왔으면 쿠폰·적립금을 서버가 계산해 적용한다 (토큰이 틀리면 주문을 만들지 않는다)
+  let member = null, disc = { ok: true, discount: null, amount: priced.amount };
+  if (request.headers.get("Authorization")) {
+    member = await memberOf(request, env);
+    if (!member) return json({ error: "LOGIN_EXPIRED" }, 401);
+    await releaseStale(env, member.id, 0);   // 이전에 결제하지 않고 둔 주문이 잡고 있던 쿠폰·적립금을 먼저 푼다
+    member = await env.DB.prepare(`SELECT * FROM members WHERE id = ?`).bind(member.id).first();
+    disc = await prepareDiscount(env, member, priced.amount, body);
+    if (!disc.ok) return json({ error: disc.error }, 400);
+  } else if (body.memberCouponId || body.pointsUse) {
+    return json({ error: "LOGIN_EXPIRED" }, 401);
+  }
+
   const buyer = { name: body.buyer.name.trim(), phone: digits(body.buyer.phone), email: body.buyer.email.trim() };
   const shipping = { zip: String(body.shipping.zip), addr1: body.shipping.addr1.trim(), addr2: body.shipping.addr2.trim(), memo: (body.shipping.memo || "").trim() };
 
@@ -131,14 +152,22 @@ async function createOrder(request, env) {
     orderId = `GOF-${yymmdd()}-${randomCode(6)}`;
     try {
       await env.DB.prepare(
-        `INSERT INTO orders (order_id, status, amount, order_name, items_json, buyer_json, shipping_json) VALUES (?, 'READY', ?, ?, ?, ?, ?)`
-      ).bind(orderId, priced.amount, priced.orderName, JSON.stringify(priced.items), JSON.stringify(buyer), JSON.stringify(shipping)).run();
+        `INSERT INTO orders (order_id, status, amount, order_name, items_json, buyer_json, shipping_json, member_id, discount_json) VALUES (?, 'READY', ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(orderId, disc.amount, priced.orderName, JSON.stringify(priced.items), JSON.stringify(buyer), JSON.stringify(shipping),
+        member ? member.id : null, disc.discount ? JSON.stringify(disc.discount) : null).run();
       break;
     } catch (e) {
       if (i === 4) throw e; // 충돌 5회면 포기
     }
   }
-  return json({ orderId, amount: priced.amount, orderName: priced.orderName });
+  if (disc.discount) {
+    const held = await reserveDiscount(env, member, orderId, disc.discount);
+    if (!held.ok) {
+      await env.DB.prepare(`DELETE FROM orders WHERE order_id = ? AND status = 'READY'`).bind(orderId).run();
+      return json({ error: held.error }, 409);
+    }
+  }
+  return json({ orderId, amount: disc.amount, orderName: priced.orderName, subtotal: priced.amount, discount: disc.discount });
 }
 
 // ---------- POST /payments/confirm ----------
@@ -158,6 +187,8 @@ async function confirmPayment(request, env, ctx) {
     return json(orderSummary(order));
   }
   if (order.status !== "READY") return json({ error: "ORDER_NOT_PAYABLE", status: order.status }, 409);
+  // 이 주문 몫으로 잡아 둔 쿠폰·적립금이 이미 풀렸으면(오래 두었거나 새 주문을 만든 경우) 할인된 금액으로 결제하지 못하게 한다
+  if (discountReleased(order)) return json({ error: "DISCOUNT_EXPIRED" }, 409);
 
   // 금액 위변조 방지: 서버 금액과 완전히 같을 때만
   if (order.amount !== amount) {
@@ -183,6 +214,7 @@ async function confirmPayment(request, env, ctx) {
 
   const updated = { ...order, status, payment_key: p.paymentKey, method: p.method, approved_at: p.approvedAt, payment_json: JSON.stringify(p) };
   if (status === "PAID") {
+    await onOrderPaid(env, updated);
     ctx.waitUntil(notifyOrderPaid(env, updated, JSON.parse(order.items_json), JSON.parse(order.buyer_json), JSON.parse(order.shipping_json)));
   }
   return json(orderSummary(updated));
@@ -234,9 +266,11 @@ async function tossWebhook(request, env) {
   ).bind(status, p.paymentKey, p.method || order.method, p.approvedAt || order.approved_at, JSON.stringify(p), nowIso(), order.order_id).run();
 
   if (status === "PAID" && !wasPaid) {
+    await onOrderPaid(env, order);
     await notifyOrderPaid(env, { ...order, status, method: p.method, approved_at: p.approvedAt, amount: order.amount },
       JSON.parse(order.items_json), JSON.parse(order.buyer_json), JSON.parse(order.shipping_json));
   }
+  if ((status === "CANCELED" || status === "FAILED") && order.status !== status) await onOrderClosed(env, order);
   if (status === "CANCELED") {
     await env.DB.prepare(`UPDATE returns SET status = 'REFUNDED', updated_at = ? WHERE order_id = ? AND status IN ('RECEIVED','APPROVED')`)
       .bind(nowIso(), order.order_id).run();
@@ -297,10 +331,21 @@ async function lookupOrder(request, env, url) {
   const { order } = v;
   const existing = await env.DB.prepare(`SELECT return_id, status, created_at FROM returns WHERE order_id = ? ORDER BY created_at DESC LIMIT 1`).bind(order.order_id).first();
   const info = returnableInfo(order);
+  let pay = null, shipping = null;
+  try { pay = order.payment_json ? JSON.parse(order.payment_json) : null; } catch (_) {}
+  try { shipping = JSON.parse(order.shipping_json); } catch (_) {}
+  const va = pay && pay.virtualAccount;
   return json({
     orderId: order.order_id,
     status: order.status,
+    createdAt: order.created_at,
     approvedAt: order.approved_at,
+    carrier: order.carrier || "",
+    trackingNo: order.tracking_no || "",
+    shippedAt: order.shipped_at || "",
+    canceledAmount: canceledAmount(order.payment_json),
+    shipping: shipping ? { zip: shipping.zip, addr1: shipping.addr1, addr2: shipping.addr2 || "" } : null,
+    virtualAccount: order.status === "WAITING_DEPOSIT" && va ? { bank: va.bank || va.bankCode || "", accountNumber: va.accountNumber || "", dueDate: va.dueDate || "" } : null,
     method: order.method,
     amount: order.amount,
     items: JSON.parse(order.items_json),

@@ -282,6 +282,7 @@ a.log-card:hover h3 { text-decoration: underline; text-underline-offset: 4px; }
   .nav-brand { min-width: 0; padding: 6px 12px; }
   .nav-brand span { display: none; }
   .nav-right .pill { padding: 9px 14px; }
+  .nav-member { display: none; }   /* 좁은 화면에서는 ☰ 메뉴 안의 Login / My 를 쓴다 */
   .mobile-menu { top: 66px; }
   .section { padding: 70px 0; }
   .section--first { padding-top: 110px; }
