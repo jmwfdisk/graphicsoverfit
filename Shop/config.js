@@ -6,7 +6,7 @@
   window.GOF_CONFIG = {
     API_BASE: isLocal ? "http://localhost:8787" : "https://gof-shop-api.k-market-pages.workers.dev",
     TOSS_CLIENT_KEY: "test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm",
-    SUPPORT_EMAIL: "gomgomgirls@naver.com",
+    SUPPORT_EMAIL: "gomgomgirlmarket@gmail.com",
     INSTAGRAM: "https://www.instagram.com/graphicsoverfit/",
     RETURN_ADDRESS: "대전광역시 대덕구 오정로41번길 12, 2층 (그래픽스오버핏)",
   };
@@ -19,11 +19,11 @@
     ceo: "정민우",              // 대표자 성명 (통신판매업신고증 기준)
     address: "대전광역시 대덕구 오정로41번길 12, 2층 (오정동)",  // 통신판매업신고증(2024-12-30, 대전 대덕구) 소재지
     phone: "070-4759-5483",   // 대표 전화
-    email: "gomgomgirls@naver.com",
+    email: "gomgomgirlmarket@gmail.com",
     bizNo: "562-04-02746",    // 사업자등록번호
     mailOrderNo: "제2024-대전대덕-0620호", // 통신판매업 신고번호 (2024-12-30 대전광역시 대덕구청)
     privacyOfficer: "정민우",   // 개인정보보호책임자 성명
-    privacyOfficerContact: "gomgomgirls@naver.com",
+    privacyOfficerContact: "gomgomgirlmarket@gmail.com",
     hosting: "GitHub, Inc. (GitHub Pages)",
     effectiveDate: "2026-10-01", // 약관·방침 시행일
   };
