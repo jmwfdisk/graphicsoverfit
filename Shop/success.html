@@ -70,6 +70,11 @@
       if (!res.ok) return renderFail(data.error, data.message || errorText(data.error), orderId);
       Cart.clear();
       renderComplete(data);
+      // 새로 고침으로 같은 주문을 두 번 세지 않는다
+      try {
+        const key = 'gof_tracked_' + orderId;
+        if (!sessionStorage.getItem(key)) { sessionStorage.setItem(key, '1'); GOF_track('purchase', { orderId, value: data.amount || amount }); }
+      } catch (e) { /* 집계 실패는 무시 */ }
     }
 
     function errorText(code) {

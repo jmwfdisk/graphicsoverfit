@@ -8,6 +8,7 @@ import { cancelOrder, canceledAmount } from "./toss.js";
 import { notifyShipped, notifyCanceled } from "./notify.js";
 import { verifyPassword, sha256Hex, newToken } from "./auth.js";
 import { handleAdminMembers } from "./admin-members.js";
+import { adminStats } from "./stats.js";
 
 const COOKIE = "gof_admin";
 const SESSION_HOURS = 12;
@@ -100,6 +101,7 @@ export async function handleAdmin(request, env, ctx, url) {
   let m;
   if (method === "GET" && path === "/me") return out({ ...me, siteUrl: env.SITE_URL || "", carriers: CARRIERS, returnShippingFee: RETURN_SHIPPING_FEE });
   if (method === "GET" && path === "/summary") return summary(env);
+  if (method === "GET" && path === "/stats") return adminStats(env, url);
 
   if (method === "GET" && path === "/orders") return listOrders(env, url);
   if (method === "GET" && path === "/orders.csv") return ordersCsv(env, url);

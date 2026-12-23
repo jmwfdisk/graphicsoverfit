@@ -201,3 +201,19 @@ CREATE TABLE IF NOT EXISTS campaigns (
   by_email      TEXT NOT NULL,
   at            TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- 방문 집계 (stats.js). 날짜 · 종류 · 항목별 횟수만 쌓는다. kind = '_salt' 는 그날의 방문자 구분용 임의 값(다음 날 지움)
+CREATE TABLE IF NOT EXISTS stats_daily (
+  day           TEXT NOT NULL,             -- 'YYYY-MM-DD' (한국 날짜)
+  kind          TEXT NOT NULL,             -- visitors · pv(주소) · ref · country · lang · device · ev · evu · view_item · add_to_cart · global_click
+  key           TEXT NOT NULL DEFAULT '',
+  n             INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, kind, key)
+);
+-- 오늘 다녀간 방문자의 해시 (같은 사람을 두 번 세지 않으려는 용도. 날이 바뀌면 지움)
+CREATE TABLE IF NOT EXISTS stats_visitors (
+  day           TEXT NOT NULL,
+  vid           TEXT NOT NULL,
+  mark          TEXT NOT NULL DEFAULT '',  -- '' = 방문, 그 밖에는 이벤트 이름
+  PRIMARY KEY (day, vid, mark)
+);

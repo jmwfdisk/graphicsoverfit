@@ -140,11 +140,11 @@
   function route() {
     if (!me) return;
     const [name, arg] = (location.hash || "#orders").slice(1).split("/");
-    const key = { orders: 1, order: 1, products: 1, product: 1, returns: 1, settings: 1, members: 1, member: 1, benefits: 1, mail: 1 }[name] ? name : "orders";
+    const key = { orders: 1, order: 1, products: 1, product: 1, returns: 1, settings: 1, members: 1, member: 1, benefits: 1, mail: 1, stats: 1 }[name] ? name : "orders";
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (PARENT[key] || key)));
     view.innerHTML = `<p class="empty">불러오는 중…</p>`;
     window.scrollTo(0, 0);
-    const run = { orders: viewOrders, order: viewOrder, products: viewProducts, product: viewProduct, returns: viewReturns, settings: viewSettings, members: viewMembers, member: viewMember, benefits: viewBenefits, mail: viewMail }[key];
+    const run = { orders: viewOrders, order: viewOrder, products: viewProducts, product: viewProduct, returns: viewReturns, settings: viewSettings, members: viewMembers, member: viewMember, benefits: viewBenefits, mail: viewMail, stats: viewStats }[key];
     run(arg ? decodeURIComponent(arg) : "").catch((e) => { view.innerHTML = `<p class="empty">${esc(e.message)}</p>`; });
   }
   window.addEventListener("hashchange", route);
@@ -157,6 +157,101 @@
   view.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target.matches("tr.go")) location.hash = e.target.dataset.go;
   });
+
+  // ---------- 방문 분석 ----------
+
+  const statsState = { days: 30 };
+  const num = (n) => new Intl.NumberFormat("ko-KR").format(n || 0);
+  const pct = (a, b) => (b ? (Math.round((a / b) * 1000) / 10) + "%" : "—");
+  const md = (d) => d.slice(5, 7) + ". " + d.slice(8, 10);
+  let regionNames;
+  function countryName(code) {
+    if (code === "??") return "알 수 없음";
+    try { regionNames = regionNames || new Intl.DisplayNames(["ko"], { type: "region" }); return regionNames.of(code) || code; } catch (e) { return code; }
+  }
+  const LANG_PAGE = { ko: "한국어 페이지", en: "영문 페이지", ja: "일본어 페이지" };
+  const DEVICE = { m: "모바일 (폭 768px 미만)", d: "PC · 태블릿" };
+
+  // 항목별 순위 : 이름 + 막대 + 수
+  function rankList(rows, name) {
+    if (!rows.length) return `<p class="hint">아직 기록이 없습니다.</p>`;
+    const max = Math.max(...rows.map((r) => r.n), 1);
+    return `<div class="rank">${rows.map((r) => `
+      <span class="rk-name" title="${esc(name(r.key))}">${esc(name(r.key))}</span>
+      <progress max="${max}" value="${r.n}"></progress>
+      <b class="num">${num(r.n)}</b>`).join("")}</div>`;
+  }
+
+  // 날짜별 방문자 막대. 높이는 SVG 속성으로 준다
+  function dayChart(rows) {
+    const max = Math.max(...rows.map((r) => r.visitors), 1);
+    const bars = rows.map((r, i) => {
+      const h = Math.round((r.visitors / max) * 96 * 10) / 10;
+      return `<rect x="${i * 10 + 1.5}" y="${100 - h}" width="7" height="${h}"><title>${md(r.day)} · 방문자 ${num(r.visitors)}명 · 조회 ${num(r.pv)}회 · 주문 ${r.orders}건</title></rect>`;
+    }).join("");
+    return `<div class="chart">
+      <div class="chart-top"><span class="label">날짜별 방문자</span><span class="label">최고 ${num(max)}명</span></div>
+      <svg viewBox="0 0 ${rows.length * 10} 100" preserveAspectRatio="none" role="img" aria-label="날짜별 방문자 막대 그래프. 같은 내용이 아래 표에 있습니다.">${bars}</svg>
+      <div class="chart-top"><span class="label">${md(rows[0].day)}</span><span class="label">${md(rows[rows.length - 1].day)} (오늘)</span></div>
+    </div>`;
+  }
+
+  async function viewStats() {
+    const s = await api(`/stats?days=${statsState.days}`);
+    const f = s.funnel, t = s.totals;
+    const steps = [["방문자", f.visitors], ["상품 상세를 본 사람", f.viewItem], ["장바구니에 담은 사람", f.addToCart], ["주문서를 연 사람", f.beginCheckout], ["결제 완료 주문", f.orders]];
+    const fmax = Math.max(...steps.map((x) => x[1]), 1);
+    const site = me.siteUrl || "";
+    view.innerHTML = `
+      <div class="head">
+        <div><span class="label">08 / Analytics</span><h1>방문 분석</h1></div>
+        <div class="head-actions"><div class="tabs" role="tablist">${[7, 30, 90].map((d) => `<button class="tab ${d === s.days ? "on" : ""}" data-days="${d}" role="tab" aria-selected="${d === s.days}">최근 ${d}일</button>`).join("")}</div></div>
+      </div>
+      <div class="todo">
+        <div><span class="label">방문자</span><b>${num(t.visitors)}</b><small>하루 단위로 센 사람 수의 합</small></div>
+        <div><span class="label">페이지 조회</span><b>${num(t.pv)}</b><small>방문자 한 명당 ${t.visitors ? (Math.round((t.pv / t.visitors) * 10) / 10) : 0}쪽</small></div>
+        <div><span class="label">주문</span><b>${num(t.orders)}</b><small>방문자 대비 ${pct(t.orders, t.visitors)}</small></div>
+        <div><span class="label">매출</span><b>${won(t.sales)}</b><small>결제 완료 · 취소 금액 제외</small></div>
+      </div>
+      <div class="card">
+        ${dayChart(s.daily)}
+        <details class="daily"><summary>날짜별 표로 보기</summary>
+          <div class="table-wrap"><table>
+            <thead><tr><th>날짜</th><th class="num">방문자</th><th class="num">페이지 조회</th><th class="num">주문</th><th class="num">매출</th></tr></thead>
+            <tbody>${s.daily.slice().reverse().map((r) => `<tr><td class="mono">${esc(r.day)}</td><td class="num">${num(r.visitors)}</td><td class="num">${num(r.pv)}</td><td class="num">${num(r.orders)}</td><td class="num">${won(r.sales)}</td></tr>`).join("")}</tbody>
+          </table></div>
+        </details>
+      </div>
+      <div class="stat-grid">
+        <div class="card"><h2>구매 단계</h2>
+          <div class="rank funnel">${steps.map(([name, n]) => `
+            <span class="rk-name">${name}</span><progress max="${fmax}" value="${n}"></progress><b class="num">${num(n)} <small>${pct(n, f.visitors)}</small></b>`).join("")}</div>
+          <p class="hint">비율은 방문자 대비입니다. 어느 단계에서 수가 크게 줄어드는지 보세요.</p>
+        </div>
+        <div class="card"><h2>유입 경로</h2>${rankList(s.refs, (k) => k)}<p class="hint">그날 처음 들어올 때 거쳐 온 사이트입니다. 주소에 utm_source 를 붙인 링크는 그 이름으로 잡힙니다.</p></div>
+        <div class="card"><h2>많이 본 페이지</h2>${rankList(s.pages, (k) => k)}</div>
+        <div class="card"><h2>상품별 관심</h2>
+          ${s.items.length ? `<div class="table-wrap"><table>
+            <thead><tr><th>상품</th><th class="num">상세 조회</th><th class="num">장바구니</th></tr></thead>
+            <tbody>${s.items.map((it) => `<tr><td>${esc(it.name)}</td><td class="num">${num(it.views)}</td><td class="num">${num(it.carts)}</td></tr>`).join("")}</tbody>
+          </table></div>` : `<p class="hint">아직 기록이 없습니다.</p>`}
+        </div>
+        <div class="card"><h2>국가</h2>${rankList(s.countries, countryName)}</div>
+        <div class="card"><h2>언어 · 기기</h2>
+          ${rankList(s.langs, (k) => LANG_PAGE[k] || k)}
+          <div class="gap-top">${rankList(s.devices, (k) => DEVICE[k] || k)}</div>
+          <h2 class="gap-top">MUSINSA Global 버튼 클릭</h2>
+          ${rankList(s.globalClicks, (k) => LANG_PAGE[k] || k)}
+        </div>
+      </div>
+      <div class="card">
+        <h2>집계 방식</h2>
+        <p class="hint">이 화면은 사이트가 직접 센 숫자입니다. 쿠키를 쓰지 않고, 같은 날 같은 기기 · 같은 인터넷 주소는 한 명으로 셉니다(주소 자체는 저장하지 않습니다). 검색 로봇과 광고 차단 프로그램을 쓰는 방문은 빠지므로 다른 분석 도구의 숫자와 조금 다를 수 있습니다.</p>
+        <p class="hint">내 방문을 빼려면 쓰는 브라우저마다 한 번씩 <a href="${esc(site)}/?notrack=1" target="_blank" rel="noopener">이 주소</a>를 열어 두세요. 되돌리려면 <a href="${esc(site)}/?notrack=0" target="_blank" rel="noopener">이 주소</a>.</p>
+        <p class="hint">검색어 · 체류 시간 · 연령대 같은 더 자세한 분석 : <a href="https://analytics.google.com/" target="_blank" rel="noopener">Google Analytics ↗</a> · <a href="https://analytics.naver.com/" target="_blank" rel="noopener">네이버 애널리틱스 ↗</a> · <a href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console ↗</a> · <a href="https://searchadvisor.naver.com/" target="_blank" rel="noopener">네이버 서치어드바이저 ↗</a></p>
+      </div>`;
+    view.querySelectorAll("[data-days]").forEach((b) => b.addEventListener("click", () => { statsState.days = Number(b.dataset.days); viewStats(); }));
+  }
 
   // ---------- 주문 목록 ----------
 

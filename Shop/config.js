@@ -39,6 +39,80 @@
     },
   }[LANG] || null;
 
+  // 방문 분석. 측정 ID 를 넣으면 그 서비스가 켜진다(빈 값이면 불러오지 않는다). 관리자 화면의 "방문 분석"은 ID 와 무관하게 자체 집계로 채워진다.
+  //   GA4   : Google Analytics 속성의 측정 ID ("G-XXXXXXXXXX")
+  //   NAVER : 네이버 애널리틱스 사이트 ID ("s_xxxxxxxxxxxx")
+  window.GOF_ANALYTICS = { GA4: "", NAVER: "" };
+
+  // GOF_track(이름, 값) — 자체 집계(Worker /t , 쿠키 없음)와 GA4 로 같은 이벤트를 보낸다.
+  //   이름 : view_item · add_to_cart · begin_checkout · purchase · global_click
+  //   값   : { id, name, price, qty, value, orderId } 중 필요한 것
+  // 운영자 본인의 방문을 빼려면 사이트 주소 뒤에 ?notrack=1 을 붙여 한 번 연다(그 브라우저에서 계속 제외. 되돌리기는 ?notrack=0).
+  (function () {
+    const A = window.GOF_ANALYTICS;
+    let off = false;
+    try {
+      const q = new URLSearchParams(location.search).get("notrack");
+      if (q === "1") localStorage.setItem("gof_notrack", "1");
+      if (q === "0") localStorage.removeItem("gof_notrack");
+      off = localStorage.getItem("gof_notrack") === "1";
+    } catch (e) { /* 저장소를 못 쓰는 브라우저 */ }
+    if (navigator.webdriver) off = true;
+
+    function send(body) {
+      const url = GOF_CONFIG.API_BASE + "/t", text = JSON.stringify(body);
+      try {
+        if (navigator.sendBeacon && navigator.sendBeacon(url, text)) return;
+        fetch(url, { method: "POST", body: text, mode: "no-cors", keepalive: true }).catch(() => {});
+      } catch (e) { /* 집계 실패는 화면에 영향을 주지 않는다 */ }
+    }
+
+    const third = !off && !isLocal;
+    if (third && A.GA4) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function () { dataLayer.push(arguments); };
+      gtag("js", new Date());
+      gtag("config", A.GA4);
+      const s = document.createElement("script");
+      s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(A.GA4);
+      document.head.appendChild(s);
+    }
+    if (third && A.NAVER) {
+      const s = document.createElement("script");
+      s.async = true; s.src = "https://wcs.naver.net/wcslog.js";
+      s.onload = function () {
+        window.wcs_add = window.wcs_add || {};
+        wcs_add.wa = A.NAVER;
+        if (window.wcs && window.wcs_do) wcs_do();
+      };
+      document.head.appendChild(s);
+    }
+
+    window.GOF_track = function (name, v) {
+      if (off) return;
+      v = v || {};
+      send({ e: name, l: LANG, id: v.id || "" });
+      if (!window.gtag || !third) return;
+      const item = v.id ? [{ item_id: v.id, item_name: v.name || v.id, price: v.price || 0, quantity: v.qty || 1 }] : undefined;
+      if (name === "global_click") gtag("event", "global_click", { language: LANG });
+      else if (name === "purchase") gtag("event", "purchase", { transaction_id: v.orderId || "", value: v.value || 0, currency: "KRW" });
+      else gtag("event", name, { currency: "KRW", value: v.value || (v.price || 0) * (v.qty || 1), items: item });
+    };
+
+    if (off) return;
+    // 페이지 열람 : 주소(쿼리 제외), 처음 들어온 곳(다른 사이트이거나 utm_source), 화면 폭
+    let path = location.pathname;
+    try { path = decodeURI(path); } catch (e) { /* 그대로 */ }
+    path = path.replace(/\/index\.html$/, "/");
+    let ref = "";
+    try {
+      const utm = new URLSearchParams(location.search).get("utm_source");
+      const host = document.referrer ? new URL(document.referrer).hostname : "";
+      ref = (utm || (host && host !== location.hostname ? host : "")).toLowerCase().replace(/^(www|m)\./, "");
+    } catch (e) { /* 알 수 없는 유입 */ }
+    send({ e: "pv", p: path, l: LANG, r: ref, d: window.innerWidth < 768 ? "m" : "d" });
+  })();
+
   // 사업자 정보 — 법정 표시 항목. 빈 문자열이면 페이지에 "[항목 입력]" 자리표시자가 분홍색으로 표시됨.
   // 채우면 이용약관·개인정보처리방침·푸터에 자동 반영.
   window.GOF_BUSINESS = {

@@ -263,6 +263,7 @@
       buy.href = INTL.storeUrl; buy.textContent = INTL.buy + ' ↗';
       const alt = document.getElementById('intlAlt');
       alt.href = INTL.altUrl; alt.textContent = INTL.alt + ' ↗'; alt.hidden = false;
+      [buy, alt].forEach(el => el.addEventListener('click', () => GOF_track('global_click')));
       document.querySelector('#noticeAcc summary').textContent = INTL.infoTitle;
       document.querySelector('#shipAcc summary').textContent = INTL.shipTitle;
       document.querySelector('#shipAcc .acc-body').textContent = INTL.shipBody;
@@ -331,6 +332,7 @@
       const firstColor = GOF.colorsOf(p).find(c => !GOF.isSoldOut(p, c)) || GOF.colorsOf(p)[0];   // 품절이 아닌 첫 색상을 기본 선택
       cur = { product: p, color: firstColor, size: null, qty: 1, images: [], index: 0 };
       document.getElementById('buyTitle').textContent = p.name;
+      GOF_track('view_item', { id: p.id, name: p.name, price: p.price });
       document.getElementById('buySub').textContent = p.subtitle;
       document.getElementById('buyPrice').textContent = GOF.won(p.price);
       const ln = document.getElementById('limitedNote');
@@ -516,6 +518,7 @@
         return;
       }
       Cart.add(cur.product.id, cur.color, cur.size, cur.qty);
+      GOF_track('add_to_cart', { id: cur.product.id, name: cur.product.name, price: cur.product.price, qty: cur.qty });
       if (goCheckout) { location.href = './checkout.html'; return; }
       showToast(`장바구니에 담았습니다 <a href="./checkout.html">보기 →</a>`);
     }

@@ -354,6 +354,7 @@
       }
     }
     // 금액은 서버에서 방금 받은 상품 목록으로 계산한다 (받지 못하면 보관해 둔 목록으로)
+    if (Cart.get().length) GOF_track('begin_checkout');
     GOF.fresh.then(initWidget).then(loadMember);
 
     function readForms() {

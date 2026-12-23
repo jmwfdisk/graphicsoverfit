@@ -9,6 +9,7 @@
 //   GET  /img/:id              관리자가 올린 상품 사진
 //   /admin/api/*               관리자 API (세션 쿠키) — admin.js. 관리자 화면은 public/admin/ 정적 파일
 //   /auth/* · /me/*          회원 로그인(카카오·구글) · 내 정보·주문·쿠폰·적립금 — members.js (Authorization: Bearer 토큰)
+//   POST /t                    방문 집계 한 줄 (쿠키 없음) — stats.js
 //   GET  /health
 
 import { priceItems, loadProducts, loadSettings, saleEnded, RETURN_SHIPPING_FEE } from "./catalog.js";
@@ -16,6 +17,7 @@ import { notifyOrderPaid, notifyReturnReceived } from "./notify.js";
 import { json, readJson, nowIso, digits, clientIp, kstDate, yymmdd, randomCode, rateLimited } from "./util.js";
 import { tossFetch, statusFromToss, canceledAmount } from "./toss.js";
 import { handleAdmin } from "./admin.js";
+import { trackHit } from "./stats.js";
 import { handleMember, isMemberPath, memberOf, prepareDiscount, reserveDiscount, releaseStale, discountReleased, onOrderPaid, onOrderClosed } from "./members.js";
 
 const RETURN_WINDOW_DAYS = 14; // 폼 허용 기간 (승인일 기준). 실제 7일 규정은 관리자가 수령일로 판단
@@ -41,6 +43,10 @@ export default {
 
     try {
       if (request.method === "GET" && url.pathname.startsWith("/img/")) return await serveImage(env, url.pathname.slice(5));
+      if (request.method === "POST" && url.pathname === "/t") {
+        try { return await trackHit(request, env, cors["Access-Control-Allow-Origin"]); }
+        catch (e) { console.log("[stats] error", e && e.message || e); return new Response(null, { status: 204 }); }
+      }
       if (isMemberPath(url.pathname)) {
         const r = await handleMember(request, env, ctx, url);
         if (r.status >= 300 && r.status < 400) return r;   // 로그인 왕복의 주소 이동은 그대로 보낸다
