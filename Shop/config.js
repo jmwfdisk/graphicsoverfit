@@ -42,7 +42,7 @@
   // 방문 분석. 측정 ID 를 넣으면 그 서비스가 켜진다(빈 값이면 불러오지 않는다). 관리자 화면의 "방문 분석"은 ID 와 무관하게 자체 집계로 채워진다.
   //   GA4   : Google Analytics 속성의 측정 ID ("G-XXXXXXXXXX")
   //   NAVER : 네이버 애널리틱스 사이트 ID ("s_xxxxxxxxxxxx")
-  window.GOF_ANALYTICS = { GA4: "", NAVER: "" };
+  window.GOF_ANALYTICS = { GA4: "G-870HJE2L37", NAVER: "" };
 
   // GOF_track(이름, 값) — 자체 집계(Worker /t , 쿠키 없음)와 GA4 로 같은 이벤트를 보낸다.
   //   이름 : view_item · add_to_cart · begin_checkout · purchase · global_click
