@@ -7,6 +7,12 @@
   <link rel="icon" href="./image/favicon.png" />
   <link rel="stylesheet" href="../assets/site.css" />
   <link rel="canonical" href="https://graphicsoverfit.co.kr/Shop/privacy.html" />
+  <style>
+    .policy-notice { margin: 0 0 34px; padding: 20px 22px; border: 1px dashed var(--ink); background: var(--green); color: var(--ink); scroll-margin-top: 110px; }
+    .policy-notice[hidden] { display: none; }
+    .policy-notice h2 { margin: 0 0 8px; }
+    .policy-notice p { margin: 6px 0; }
+  </style>
 </head>
 
 <body>
@@ -16,8 +22,19 @@
     <section class="section section--first">
       <div class="wrap">
         <div class="doc">
+          <div class="policy-notice" id="notice">
+            <h2>[공지] 개인정보처리방침 변경 안내</h2>
+            <p>안녕하세요, 그래픽스오버핏입니다.<br>2027년 1월 2일부터 개인정보처리방침이 아래와 같이 바뀝니다.</p>
+            <ol>
+              <li>수집 항목 : 회원 정보에 전자우편주소의 확인 여부를 추가합니다.</li>
+              <li>처리 및 보유 기간 : 결제하지 않은 주문서 정보는 작성 후 30일이 지나면 삭제합니다.</li>
+              <li>처리 위탁 및 국외 이전 : Google LLC(Google Analytics, 미국)와 네이버㈜(네이버 애널리틱스)를 추가합니다.</li>
+              <li>쿠키 및 자동 수집 장치 : 방문 통계를 위한 자체 방문 집계와 분석 도구 사용, 수집을 거부하는 방법을 안내합니다.</li>
+            </ol>
+            <p>바뀐 내용은 아래 개인정보처리방침에서 확인하실 수 있습니다.<br>문의 : <span data-biz="email"></span></p>
+          </div>
           <h1>개인정보처리방침</h1>
-          <div class="meta">시행일 : <span data-biz="effectiveDate"></span> · 개인정보처리자 : <span data-biz="company"></span></div>
+          <div class="meta">시행일 : <span data-biz="privacyEffectiveDate"></span> · 개인정보처리자 : <span data-biz="company"></span></div>
 
           <p><span data-biz="company"></span>(이하 "회사")는 「개인정보 보호법」에 따라 이용자의 개인정보를 보호하고 이와 관련한 고충을 신속하게 처리하기 위하여 다음과 같이 개인정보처리방침을 수립·공개합니다.</p>
 
@@ -101,7 +118,7 @@
           <p>기타 개인정보 침해에 대한 신고·상담 : 개인정보침해신고센터(privacy.kisa.or.kr, 118), 개인정보분쟁조정위원회(kopico.go.kr, 1833-6972), 대검찰청 사이버수사과(spo.go.kr, 1301), 경찰청 사이버수사국(ecrm.police.go.kr, 182)</p>
 
           <h2>10. 개인정보처리방침의 변경</h2>
-          <p>이 방침은 <span data-biz="effectiveDate"></span>부터 적용되며, 변경 시 시행 7일 전부터 몰에 공지합니다.</p>
+          <p>이 방침은 <span data-biz="privacyEffectiveDate"></span>부터 적용되며, 변경 시 시행 7일 전부터 몰에 공지합니다.</p>
         </div>
       </div>
     </section>
@@ -110,6 +127,7 @@
   <div id="site-footer"></div>
 
   <script src="./config.js"></script>
+  <script>if (!window.GOF_NOTICE_ON) document.getElementById("notice").hidden = true;</script>
   <script src="./cart.js"></script>
   <script src="../assets/site.js"></script>
 </body>

@@ -127,12 +127,16 @@
     privacyOfficer: "정민우",   // 개인정보보호책임자 성명
     privacyOfficerContact: "gomgomgirlmarket@gmail.com",
     hosting: "GitHub, Inc. (GitHub Pages)",
-    effectiveDate: "2026-10-01", // 약관·방침 시행일
+    effectiveDate: "2026-10-01", // 이용약관 시행일
+    privacyEffectiveDate: "2027-01-02", // 개인정보처리방침 시행일
   };
+
+  // 방침 변경 공지 — 이 날까지 방침 페이지 위와 푸터에 보인다. 지나면 저절로 내려간다.
+  window.GOF_NOTICE_ON = Date.now() < Date.parse("2027-02-01T00:00:00+09:00");
 
   // 페이지 안의 <span data-biz="키"> 를 채운다. 값이 없으면 자리표시자.
   const LABELS = { company: "상호", ceo: "대표자", address: "사업장 주소", phone: "전화번호", email: "이메일", bizNo: "사업자등록번호",
-    mailOrderNo: "통신판매업 신고번호", privacyOfficer: "개인정보보호책임자", privacyOfficerContact: "책임자 연락처", hosting: "호스팅 제공자", effectiveDate: "시행일", brand: "브랜드" };
+    mailOrderNo: "통신판매업 신고번호", privacyOfficer: "개인정보보호책임자", privacyOfficerContact: "책임자 연락처", hosting: "호스팅 제공자", effectiveDate: "시행일", privacyEffectiveDate: "시행일", brand: "브랜드" };
   window.GOF_fillBusiness = function () {
     document.querySelectorAll("[data-biz]").forEach((el) => {
       const k = el.getAttribute("data-biz"); const v = (GOF_BUSINESS[k] || "").trim();
@@ -149,7 +153,8 @@
         <span data-biz="company"></span> · ${t.ceo} <span data-biz="ceo"></span> · <span data-biz="address"></span> · ${t.tel} <span data-biz="phone"></span> · ${t.email} <span data-biz="email"></span><br>
         ${t.bizNo} <span data-biz="bizNo"></span> · ${t.mailOrder} <span data-biz="mailOrderNo"></span> · ${t.privacyOfficer} <span data-biz="privacyOfficer"></span> (<span data-biz="privacyOfficerContact"></span>)
       </div>`;
-    return `<div class="legal-links"><a href="${prefix}terms.html">이용약관</a> · <a href="${prefix}privacy.html"><b>개인정보처리방침</b></a> · <a href="${prefix}return.html">교환·반품 접수</a></div>
+    const notice = window.GOF_NOTICE_ON ? `<div class="legal-links"><a href="${prefix}privacy.html#notice"><b>[공지] 개인정보처리방침 변경 안내 (2027-01-02 시행)</b></a></div>` : "";
+    return `${notice}<div class="legal-links"><a href="${prefix}terms.html">이용약관</a> · <a href="${prefix}privacy.html"><b>개인정보처리방침</b></a> · <a href="${prefix}return.html">교환·반품 접수</a></div>
       <div class="legal-biz">
         <span data-biz="company"></span> · 대표 <span data-biz="ceo"></span> · <span data-biz="address"></span> · 전화 <span data-biz="phone"></span> · 이메일 <span data-biz="email"></span><br>
         사업자등록번호 <span data-biz="bizNo"></span> · 통신판매업신고 <span data-biz="mailOrderNo"></span> · 개인정보보호책임자 <span data-biz="privacyOfficer"></span> (<span data-biz="privacyOfficerContact"></span>)

@@ -326,7 +326,7 @@ async function returnRefund(env, me, id, body) {
   });
   await log(env, me.email, r.ok ? "return.refund" : "return.refund.failed", id, { amount: body.amount, result: r.ok ? r.status : r.error });
   if (!r.ok) return out({ error: r.error, message: r.message || "" }, r.http);
-  await env.DB.prepare(`UPDATE returns SET status = 'REFUNDED', updated_at = ? WHERE return_id = ?`).bind(nowIso(), id).run();
+  await env.DB.prepare(`UPDATE returns SET status = 'REFUNDED', refund_account_json = NULL, updated_at = ? WHERE return_id = ?`).bind(nowIso(), id).run();
   await tellCanceled(env, order, r, id);
   return out(r);
 }

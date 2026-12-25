@@ -83,7 +83,7 @@ export default {
 };
 
 // 결제하지 않은 주문서(이름 · 연락처 · 주소)는 UNPAID_KEEP_DAYS 일 뒤에 지운다. 잡아 둔 쿠폰 · 적립금이 있으면 먼저 돌려준다.
-// 요청 제한 · 조회 실패 기록(IP)은 하루가 지나면 쓸모가 없으므로 같이 지운다.
+// 요청 제한 · 조회 실패 기록(IP)은 하루가 지나면 쓸모가 없으므로 같이 지운다. 환불이 끝난 반품에 환불 계좌가 남아 있으면 그것도 지운다.
 async function purgeOld(env) {
   const sqlTime = (ms) => new Date(ms).toISOString().replace("T", " ").slice(0, 19);   // created_at 과 같은 모양
   const cutoff = sqlTime(Date.now() - UNPAID_KEEP_DAYS * 86400000);
@@ -96,6 +96,7 @@ async function purgeOld(env) {
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM lookup_attempts WHERE updated_at <= ? AND (blocked_until IS NULL OR blocked_until <= ?)`).bind(new Date(dayAgo).toISOString(), nowIso()),
     env.DB.prepare(`DELETE FROM rate_limits WHERE window_start <= ?`).bind(new Date(dayAgo).toISOString()),
+    env.DB.prepare(`UPDATE returns SET refund_account_json = NULL WHERE status = 'REFUNDED' AND refund_account_json IS NOT NULL`),
   ]);
   console.log("[purge] unpaid orders deleted", del.meta ? del.meta.changes : 0);
 }
@@ -303,7 +304,7 @@ async function tossWebhook(request, env) {
   }
   if ((status === "CANCELED" || status === "FAILED") && order.status !== status) await onOrderClosed(env, order);
   if (status === "CANCELED") {
-    await env.DB.prepare(`UPDATE returns SET status = 'REFUNDED', updated_at = ? WHERE order_id = ? AND status IN ('RECEIVED','APPROVED')`)
+    await env.DB.prepare(`UPDATE returns SET status = 'REFUNDED', refund_account_json = NULL, updated_at = ? WHERE order_id = ? AND status IN ('RECEIVED','APPROVED')`)
       .bind(nowIso(), order.order_id).run();
   }
   return json({ ok: true });
