@@ -2,7 +2,7 @@
 // 로그인 : 이메일 + 비밀번호 → HttpOnly 세션 쿠키(12시간). 모든 요청에서 세션을 다시 확인하고,
 // 값을 바꾸는 요청은 같은 출처 + 전용 헤더를 요구한다. 바꾼 내용은 admin_log 에 남긴다.
 
-import { json, readJson, nowIso, digits, clientIp, kstDate, randomCode, rateLimited } from "./util.js";
+import { json, readJson, nowIso, digits, clientIp, kstDate, randomCode, rateLimited, attempt, failedAttempt, clearAttempts } from "./util.js";
 import { loadProducts, loadProduct, loadSettings, validateProduct, RETURN_SHIPPING_FEE } from "./catalog.js";
 import { cancelOrder, canceledAmount } from "./toss.js";
 import { notifyShipped, notifyCanceled } from "./notify.js";
@@ -13,6 +13,8 @@ import { adminStats } from "./stats.js";
 const COOKIE = "gof_admin";
 const SESSION_HOURS = 12;
 const LOGINS_PER_WINDOW = 10;
+const LOGIN_MAX_FAILS = 5;       // 한 이메일로 이만큼 틀리면 (IP 와 무관하게)
+const LOGIN_BLOCK_MIN = 10;      // 이만큼 막는다
 const MAX_IMAGE_BYTES = 1500000;
 const PAGE = 50;
 const REAL_ORDERS = `('PAID','WAITING_DEPOSIT','SHIPPED','CANCELED')`;   // 결제 단계까지 간 주문 (READY·FAILED 는 결제하지 않고 나간 주문)
@@ -54,8 +56,15 @@ async function login(request, env, url) {
   const password = String(body && body.password || "");
   if (!email || !password || email.length > 120 || password.length > 200) return out({ error: "BAD_LOGIN" }, 401);
 
+  const key = "admin:" + email;
+  const a = await attempt(env, key, LOGIN_MAX_FAILS, LOGIN_BLOCK_MIN);
+  if (a.blocked) return out({ error: "TOO_MANY_ATTEMPTS", until: a.until }, 429);
   const admin = await env.DB.prepare(`SELECT email, name, pw_hash FROM admins WHERE email = ?`).bind(email).first();
-  if (!(await verifyPassword(password, admin && admin.pw_hash))) return out({ error: "BAD_LOGIN" }, 401);
+  if (!(await verifyPassword(password, admin && admin.pw_hash))) {
+    await failedAttempt(env, key, a, LOGIN_MAX_FAILS, LOGIN_BLOCK_MIN);
+    return out({ error: "BAD_LOGIN" }, 401);
+  }
+  await clearAttempts(env, key);
 
   const token = newToken();
   const expires = new Date(Date.now() + SESSION_HOURS * 3600000).toISOString();

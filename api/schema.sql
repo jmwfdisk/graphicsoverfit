@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS returns (
 );
 CREATE INDEX IF NOT EXISTS idx_returns_order ON returns(order_id);
 
--- 주문 조회 실패 카운터 (IP 기준 5회/10분)
+-- 틀린 횟수 카운터 (5회 → 10분 차단). ip 열이 키 : IP / "order:주문번호" (주문 조회) / "admin:이메일" (관리자 로그인)
 CREATE TABLE IF NOT EXISTS lookup_attempts (
   ip            TEXT PRIMARY KEY,
   fails         INTEGER NOT NULL DEFAULT 0,
@@ -126,6 +126,7 @@ CREATE TABLE IF NOT EXISTS members (
   name          TEXT NOT NULL,
   phone         TEXT NOT NULL DEFAULT '',
   email         TEXT NOT NULL DEFAULT '',
+  email_verified INTEGER NOT NULL DEFAULT 0, -- 1 = 카카오 · 구글이 본인 것으로 확인해 준 이메일 (같은 이메일의 다른 로그인 수단을 이 계정에 붙여도 되는지)
   zip           TEXT NOT NULL DEFAULT '',
   addr1         TEXT NOT NULL DEFAULT '',
   addr2         TEXT NOT NULL DEFAULT '',

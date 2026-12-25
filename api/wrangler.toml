@@ -7,6 +7,10 @@ workers_dev = true
 [assets]
 directory = "./public"
 
+# 매일 03:00(한국 시간) — 결제하지 않은 주문서(30일 지난 것)와 지난 요청 제한 기록을 지운다 (src/index.js scheduled)
+[triggers]
+crons = ["0 18 * * *"]
+
 [vars]
 # 허용 origin (쉼표 구분). 로컬 테스트용 localhost 포함.
 ALLOWED_ORIGINS = "https://graphicsoverfit.co.kr,https://www.graphicsoverfit.co.kr,http://localhost:8080,http://127.0.0.1:8080"

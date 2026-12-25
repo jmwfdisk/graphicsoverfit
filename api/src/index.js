@@ -10,19 +10,21 @@
 //   /admin/api/*               관리자 API (세션 쿠키) — admin.js. 관리자 화면은 public/admin/ 정적 파일
 //   /auth/* · /me/*          회원 로그인(카카오·구글) · 내 정보·주문·쿠폰·적립금 — members.js (Authorization: Bearer 토큰)
 //   POST /t                    방문 집계 한 줄 (쿠키 없음) — stats.js
+//   scheduled (매일)           결제하지 않은 주문서 · 지난 요청 제한 기록 삭제
 //   GET  /health
 
 import { priceItems, loadProducts, loadSettings, saleEnded, RETURN_SHIPPING_FEE } from "./catalog.js";
 import { notifyOrderPaid, notifyReturnReceived } from "./notify.js";
-import { json, readJson, nowIso, digits, clientIp, kstDate, yymmdd, randomCode, rateLimited } from "./util.js";
+import { json, readJson, nowIso, digits, clientIp, kstDate, yymmdd, randomCode, rateLimited, attempt, failedAttempt, clearAttempts } from "./util.js";
 import { tossFetch, statusFromToss, canceledAmount } from "./toss.js";
 import { handleAdmin } from "./admin.js";
 import { trackHit } from "./stats.js";
-import { handleMember, isMemberPath, memberOf, prepareDiscount, reserveDiscount, releaseStale, discountReleased, onOrderPaid, onOrderClosed } from "./members.js";
+import { handleMember, isMemberPath, memberOf, prepareDiscount, reserveDiscount, releaseStale, releaseDiscount, discountReleased, onOrderPaid, onOrderClosed } from "./members.js";
 
 const RETURN_WINDOW_DAYS = 14; // 폼 허용 기간 (승인일 기준). 실제 7일 규정은 관리자가 수령일로 판단
 const LOOKUP_MAX_FAILS = 5;
 const LOOKUP_BLOCK_MIN = 10;
+const UNPAID_KEEP_DAYS = 30;     // 결제하지 않은 주문서를 지우기까지
 const ORDERS_PER_WINDOW = 20;   // IP당 10분에 주문 생성
 const CONFIRMS_PER_WINDOW = 30; // IP당 10분에 결제 승인 시도
 
@@ -74,7 +76,29 @@ export default {
       return res;
     }
   },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(purgeOld(env).catch((e) => console.log("[purge] error", e && e.stack || e)));
+  },
 };
+
+// 결제하지 않은 주문서(이름 · 연락처 · 주소)는 UNPAID_KEEP_DAYS 일 뒤에 지운다. 잡아 둔 쿠폰 · 적립금이 있으면 먼저 돌려준다.
+// 요청 제한 · 조회 실패 기록(IP)은 하루가 지나면 쓸모가 없으므로 같이 지운다.
+async function purgeOld(env) {
+  const sqlTime = (ms) => new Date(ms).toISOString().replace("T", " ").slice(0, 19);   // created_at 과 같은 모양
+  const cutoff = sqlTime(Date.now() - UNPAID_KEEP_DAYS * 86400000);
+  const dayAgo = Date.now() - 86400000;
+  const { results } = await env.DB.prepare(
+    `SELECT order_id, member_id, discount_json FROM orders WHERE status IN ('READY','FAILED') AND created_at <= ? AND member_id IS NOT NULL AND discount_json IS NOT NULL`
+  ).bind(cutoff).all();
+  for (const o of results || []) await releaseDiscount(env, o, "결제하지 않은 주문의 적립금 반환");
+  const del = await env.DB.prepare(`DELETE FROM orders WHERE status IN ('READY','FAILED') AND created_at <= ?`).bind(cutoff).run();
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM lookup_attempts WHERE updated_at <= ? AND (blocked_until IS NULL OR blocked_until <= ?)`).bind(new Date(dayAgo).toISOString(), nowIso()),
+    env.DB.prepare(`DELETE FROM rate_limits WHERE window_start <= ?`).bind(new Date(dayAgo).toISOString()),
+  ]);
+  console.log("[purge] unpaid orders deleted", del.meta ? del.meta.changes : 0);
+}
 
 // ---------- helpers ----------
 
@@ -188,8 +212,9 @@ async function confirmPayment(request, env, ctx) {
   const order = await env.DB.prepare(`SELECT * FROM orders WHERE order_id = ?`).bind(body.orderId).first();
   if (!order) return json({ error: "ORDER_NOT_FOUND" }, 404);
 
-  // 멱등: 이미 승인된 주문은 저장값 반환
+  // 멱등: 이미 승인된 주문은 저장값 반환. 그 결제의 결제 키를 같이 보낸 요청에만 (주문번호만 아는 사람에게 주문 내용을 보이지 않는다)
   if (["PAID", "WAITING_DEPOSIT", "SHIPPED"].includes(order.status)) {
+    if (!order.payment_key || order.payment_key !== body.paymentKey) return json({ error: "ALREADY_PROCESSED" }, 409);
     return json(orderSummary(order));
   }
   if (order.status !== "READY") return json({ error: "ORDER_NOT_PAYABLE", status: order.status }, 409);
@@ -207,7 +232,7 @@ async function confirmPayment(request, env, ctx) {
     // 승인 실패로 주문을 닫지 않는다 — 주문번호만 아는 제3자가 가짜 paymentKey로 남의 주문을 막을 수 없게 하고, 일시 오류 뒤 재시도도 허용.
     // 같은 주문의 다른 요청이 그 사이 승인을 끝냈으면 그 결과를 돌려준다.
     const latest = await env.DB.prepare(`SELECT * FROM orders WHERE order_id = ?`).bind(order.order_id).first();
-    if (latest && ["PAID", "WAITING_DEPOSIT", "SHIPPED"].includes(latest.status)) return json(orderSummary(latest));
+    if (latest && ["PAID", "WAITING_DEPOSIT", "SHIPPED"].includes(latest.status) && latest.payment_key === body.paymentKey) return json(orderSummary(latest));
     console.log("[confirm] toss failed", order.order_id, t.status, t.data && t.data.code);
     return json({ error: t.data.code || "TOSS_CONFIRM_FAILED", message: t.data.message || "" }, 402);
   }
@@ -286,41 +311,26 @@ async function tossWebhook(request, env) {
 
 // ---------- GET /orders/lookup ----------
 
-async function checkLookupBlock(env, ip) {
-  const row = await env.DB.prepare(`SELECT * FROM lookup_attempts WHERE ip = ?`).bind(ip).first();
-  if (row && row.blocked_until && new Date(row.blocked_until) > new Date()) return { blocked: true, until: row.blocked_until };
-  return { blocked: false, fails: row ? row.fails : 0 };
-}
-
-async function recordLookupFail(env, ip) {
-  const row = await env.DB.prepare(`SELECT * FROM lookup_attempts WHERE ip = ?`).bind(ip).first();
-  const fails = (row && row.blocked_until && new Date(row.blocked_until) > new Date() ? 0 : (row ? row.fails : 0)) + 1;
-  const blockedUntil = fails >= LOOKUP_MAX_FAILS ? new Date(Date.now() + LOOKUP_BLOCK_MIN * 60000).toISOString() : null;
-  await env.DB.prepare(
-    `INSERT INTO lookup_attempts (ip, fails, blocked_until, updated_at) VALUES (?, ?, ?, ?)
-     ON CONFLICT(ip) DO UPDATE SET fails = excluded.fails, blocked_until = excluded.blocked_until, updated_at = excluded.updated_at`
-  ).bind(ip, fails >= LOOKUP_MAX_FAILS ? 0 : fails, blockedUntil, nowIso()).run();
-  return blockedUntil;
-}
-
-async function clearLookupFails(env, ip) {
-  await env.DB.prepare(`DELETE FROM lookup_attempts WHERE ip = ?`).bind(ip).run();
-}
-
+// 주문번호 + 연락처 확인. 틀린 횟수는 IP 와 주문번호 양쪽으로 센다 — IP 를 바꿔 가며 한 주문의 연락처를 맞혀 보지 못하게.
 async function verifyOrderOwner(env, request, orderId, phone) {
-  const ip = clientIp(request);
-  const block = await checkLookupBlock(env, ip);
-  if (block.blocked) return { error: json({ error: "TOO_MANY_ATTEMPTS", until: block.until }, 429) };
+  const idOk = typeof orderId === "string" && /^GOF-\d{6}-[A-Z0-9]{6}$/.test(orderId);
+  const keys = [clientIp(request)];
+  if (idOk) keys.push("order:" + orderId);
+  const tries = [];
+  for (const k of keys) {
+    const a = await attempt(env, k, LOOKUP_MAX_FAILS, LOOKUP_BLOCK_MIN);
+    if (a.blocked) return { error: json({ error: "TOO_MANY_ATTEMPTS", until: a.until }, 429) };
+    tries.push(a);
+  }
 
-  const order = orderId && /^GOF-\d{6}-[A-Z0-9]{6}$/.test(orderId)
-    ? await env.DB.prepare(`SELECT * FROM orders WHERE order_id = ?`).bind(orderId).first()
-    : null;
+  const order = idOk ? await env.DB.prepare(`SELECT * FROM orders WHERE order_id = ?`).bind(orderId).first() : null;
   const buyer = order ? JSON.parse(order.buyer_json) : null;
   if (!order || !buyer || buyer.phone !== digits(phone)) {
-    const until = await recordLookupFail(env, ip);
+    let until = null;
+    for (let i = 0; i < keys.length; i++) until = (await failedAttempt(env, keys[i], tries[i], LOOKUP_MAX_FAILS, LOOKUP_BLOCK_MIN)) || until;
     return { error: json({ error: "ORDER_NOT_FOUND", blockedUntil: until }, 404) };
   }
-  await clearLookupFails(env, ip);
+  for (const k of keys) await clearAttempts(env, k);
   return { order, buyer };
 }
 

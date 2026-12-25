@@ -278,6 +278,8 @@ function siteOrigin(env, wanted) {
   return env.SITE_URL || allowed[0] || "";
 }
 
+const sameEmail = (a, b) => !!a && !!b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+
 const backToSite = (origin, hash) => Response.redirect(`${origin}/Shop/login.html#${hash}`, 302);
 
 // 로컬 개발용 가짜 로그인 : .dev.vars 에 DEV_LOGIN=1 이고 localhost 로 띄운 서버에서만 동작
@@ -289,7 +291,10 @@ async function oauthStart(request, env, url, name) {
   const p = PROVIDERS[name];
   if (name === "dev") {
     if (!devLoginOn(env, url)) return out({ error: "NOT_FOUND" }, 404);
-    return finishLogin(env, origin, "kakao", { id: "dev-" + (url.searchParams.get("as") || "1").replace(/[^a-z0-9]/gi, "").slice(0, 20), name: "시험 회원", email: "", phone: "" });
+    // &via=google 이면 구글로, &email= 은 제공자가 확인해 준 이메일로 친다 (계정 묶기 시험용)
+    return finishLogin(env, origin, url.searchParams.get("via") === "google" ? "google" : "kakao", {
+      id: "dev-" + (url.searchParams.get("as") || "1").replace(/[^a-z0-9]/gi, "").slice(0, 20), name: "시험 회원",
+      email: (url.searchParams.get("email") || "").slice(0, 120), phone: "" });
   }
   if (!p || !p.ready(env)) return backToSite(origin, "error=NOT_READY");
   const state = await putTicket(env, "state", { provider: name, origin });
@@ -311,13 +316,20 @@ async function oauthCallback(request, env, url, name) {
 // 이미 가입한 계정이면 로그인 교환권, 처음이면 가입 대기표를 사이트로 넘긴다 (주소의 # 뒤 — 서버 기록에 남지 않는다)
 async function finishLogin(env, origin, provider, prof) {
   const col = PROVIDERS[provider].col;
-  let m = await env.DB.prepare(`SELECT id, status FROM members WHERE ${col} = ?`).bind(prof.id).first();
-  // 같은 확인된 이메일로 다른 로그인 수단을 이미 연결한 회원이면 같은 계정에 붙인다
+  let m = await env.DB.prepare(`SELECT id, status, email, email_verified FROM members WHERE ${col} = ?`).bind(prof.id).first();
+  if (m && m.status === "ACTIVE" && !m.email_verified && sameEmail(m.email, prof.email)) {
+    // 회원이 적어 둔 이메일을 로그인 제공자가 본인 것으로 확인해 주었다
+    await env.DB.prepare(`UPDATE members SET email_verified = 1 WHERE id = ?`).bind(m.id).run();
+  }
+  // 다른 로그인 수단으로 가입한 회원과 이메일이 같으면 같은 계정에 붙인다.
+  // 그 회원의 이메일도 제공자가 확인해 준 것일 때만 — 회원이 직접 적은 이메일은 남의 것일 수 있다.
   if (!m && prof.email) {
-    const same = await env.DB.prepare(`SELECT id, status, ${col} AS linked FROM members WHERE email = ? AND status = 'ACTIVE'`).bind(prof.email).first();
-    if (same && !same.linked) {
-      await env.DB.prepare(`UPDATE members SET ${col} = ? WHERE id = ?`).bind(prof.id, same.id).run();
-      m = same;
+    const same = await env.DB.prepare(
+      `SELECT id, status FROM members WHERE email = ? COLLATE NOCASE AND email_verified = 1 AND status = 'ACTIVE' AND ${col} IS NULL ORDER BY id LIMIT 1`
+    ).bind(prof.email).first();
+    if (same) {
+      const up = await env.DB.prepare(`UPDATE members SET ${col} = ? WHERE id = ? AND ${col} IS NULL AND email_verified = 1`).bind(prof.id, same.id).run();
+      if (up.meta && up.meta.changes === 1) m = same;
     }
   }
   if (m && m.status === "ACTIVE") return backToSite(origin, "ticket=" + await putTicket(env, "login", { memberId: m.id }));
@@ -360,8 +372,8 @@ async function join(request, env) {
   let id;
   try {
     const ins = await env.DB.prepare(
-      `INSERT INTO members (${col}, name, phone, email, marketing, marketing_at, unsub_token) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id`
-    ).bind(t.id, name, phone, email, marketing, nowIso(), newToken()).first();
+      `INSERT INTO members (${col}, name, phone, email, email_verified, marketing, marketing_at, unsub_token) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`
+    ).bind(t.id, name, phone, email, sameEmail(email, t.email) ? 1 : 0, marketing, nowIso(), newToken()).first();
     id = ins.id;
   } catch (e) {
     return out({ error: "ALREADY_JOINED" }, 409);   // 같은 계정으로 두 번 누른 경우
@@ -396,8 +408,10 @@ async function updateMe(request, env, m) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return out({ error: "BAD_PROFILE", field: "email" }, 400);
   if ((zip && !/^\d{5}$/.test(zip)) || addr1.length > 200 || addr2.length > 200) return out({ error: "BAD_PROFILE", field: "zip" }, 400);
   const marketing = body.marketing == null ? m.marketing : body.marketing === true ? 1 : 0;
-  await env.DB.prepare(`UPDATE members SET name = ?, phone = ?, email = ?, zip = ?, addr1 = ?, addr2 = ?, marketing = ?, marketing_at = CASE WHEN marketing <> ? THEN ? ELSE marketing_at END WHERE id = ?`)
-    .bind(name, phone, email, zip, addr1, addr2, marketing, marketing, nowIso(), m.id).run();
+  // 이메일을 바꾸면 확인된 이메일이 아니게 된다 (같은 이메일의 다른 로그인 수단이 이 계정에 붙지 않는다)
+  const verified = sameEmail(email, m.email) ? (m.email_verified ? 1 : 0) : 0;
+  await env.DB.prepare(`UPDATE members SET name = ?, phone = ?, email = ?, email_verified = ?, zip = ?, addr1 = ?, addr2 = ?, marketing = ?, marketing_at = CASE WHEN marketing <> ? THEN ? ELSE marketing_at END WHERE id = ?`)
+    .bind(name, phone, email, verified, zip, addr1, addr2, marketing, marketing, nowIso(), m.id).run();
   const fresh = await env.DB.prepare(`SELECT * FROM members WHERE id = ?`).bind(m.id).first();
   return out({ ok: true, member: publicMember(fresh) });
 }
@@ -451,7 +465,7 @@ async function withdraw(request, env, m) {
   }
   // 개인정보는 지우고, 주문 기록(법정 보관)은 orders 에 그대로 둔다
   await env.DB.batch([
-    env.DB.prepare(`UPDATE members SET status = 'WITHDRAWN', kakao_id = NULL, google_id = NULL, name = '탈퇴 회원', phone = '', email = '', zip = '', addr1 = '', addr2 = '',
+    env.DB.prepare(`UPDATE members SET status = 'WITHDRAWN', kakao_id = NULL, google_id = NULL, name = '탈퇴 회원', phone = '', email = '', email_verified = 0, zip = '', addr1 = '', addr2 = '',
       marketing = 0, points = 0, admin_memo = '', withdrawn_at = ? WHERE id = ?`).bind(nowIso(), m.id),
     env.DB.prepare(`DELETE FROM member_sessions WHERE member_id = ?`).bind(m.id),
     env.DB.prepare(`DELETE FROM member_coupons WHERE member_id = ? AND used_order_id IS NULL`).bind(m.id),
