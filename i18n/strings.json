@@ -859,6 +859,14 @@
   "이 제품은 브랜드 스토어 판매가 끝나 지금은 무신사에서만 판매합니다. 재고에 따라 무신사에서도 판매가 일찍 끝날 수 있습니다.": {
    "en": "Sales on the brand store have ended. This item is now available only on MUSINSA, where it may also sell out early depending on stock.",
    "ja": "ブランドストアでの販売は終了し、現在はMUSINSAのみで販売しています。在庫状況により、MUSINSAでも早期に販売終了となる場合があります。"
+  },
+  "판매 중지": {
+   "en": "Sale paused",
+   "ja": "販売停止"
+  },
+  "무신사 한정 수량 판매 (재고에 한해)": {
+   "en": "Limited quantity on MUSINSA (while stock lasts)",
+   "ja": "MUSINSAにて数量限定販売（在庫限り）"
   }
  }
 }
