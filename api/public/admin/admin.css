@@ -182,7 +182,12 @@ select.in { -webkit-appearance: none; appearance: none; padding-right: 34px; cur
 .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .stat-grid .card { margin-bottom: 0; min-width: 0; }
 .stat-grid + .card { margin-top: 16px; }
-.chart svg { display: block; width: 100%; height: 170px; border-bottom: 1px solid var(--ink); margin: 10px 0 8px; }
+.chart-body { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 8px; margin-top: 18px; }
+.chart-axis { display: flex; flex-direction: column-reverse; justify-content: space-between; align-items: flex-end; height: 170px; }
+.chart-axis .label { line-height: 0; }
+.chart svg { display: block; width: 100%; height: 170px; border-bottom: 1px solid var(--ink); }
+.chart line { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.chart-days { grid-column: 2; }
 .chart rect { fill: var(--ink); }
 .chart rect:hover { fill: var(--orange); }
 .chart-top { display: flex; justify-content: space-between; gap: 12px; }

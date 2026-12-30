@@ -121,7 +121,8 @@
     .buy-buttons[hidden], .buy-links a[hidden] { display: none; }
     .intl .qty, .intl .buy-total, .intl .buy-buttons:not(#intlButtons), .intl #optError { display: none; }
     .intl #sizeChips .chip { cursor: default; }
-    .intl #intlButtons .btn { flex: 1; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+    .musinsa-only .qty, .musinsa-only .buy-total { display: none; }
+    .intl #intlButtons .btn, #musinsaButtons .btn { flex: 1; display: flex; align-items: center; justify-content: center; text-decoration: none; }
   </style>
   <link rel="canonical" href="https://graphicsoverfit.co.kr/en/Shop/Shop.html" />
   <link rel="alternate" hreflang="ko" href="https://graphicsoverfit.co.kr/Shop/Shop.html" />
@@ -211,6 +212,9 @@
           <button class="btn ghost" id="btnCart" onclick="addToCart(false)">Add to cart</button>
           <button class="btn solid" id="btnBuy" onclick="addToCart(true)">Buy now</button>
         </div>
+        <div class="buy-buttons" id="musinsaButtons" hidden>
+          <a class="btn solid" id="musinsaBuy" href="#" target="_blank" rel="noopener">Buy on MUSINSA</a>
+        </div>
         <div class="buy-buttons" id="intlButtons" hidden>
           <a class="btn solid" id="intlBuy" href="#" target="_blank" rel="noopener"></a>
         </div>
@@ -279,7 +283,7 @@
         card.innerHTML = `
           <div class="imgwrap">
             ${p.badge ? `<span class="badge ${esc(p.badge.toLowerCase())}">${esc(p.badge)}</span>` : ''}
-            ${soldOut ? `<div class="soldout-overlay">${p.ended ? 'Sale ended' : 'SOLD OUT'}</div>` : ''}
+            ${soldOut ? `<div class="soldout-overlay">${musinsaOnly(p) ? 'Only on MUSINSA' : p.ended ? 'Sale ended' : 'SOLD OUT'}</div>` : ''}
             <img src="${esc(p.front)}" class="front" alt="${esc(p.name)} Front">
             <img src="${esc(p.back)}" class="back" alt="${esc(p.name)} Back">
             ${p.limitedUntil && !p.ended ? `<span class="pill pill--sm limited-pill limited-pill--card"><span class="limited-full">Limited · until ${p.limitedUntil}</span><span class="limited-short">Until ${p.limitedUntil.replace(/^\d{4}\.\s*/, '')}</span></span>` : ''}
@@ -329,6 +333,7 @@
       document.getElementById('buyPrice').textContent = GOF.won(p.price);
       const ln = document.getElementById('limitedNote');
       ln.innerHTML = !p.limitedUntil ? ''
+        : musinsaOnly(p) ? `<span class="pill pill--sm limited-pill">Only on MUSINSA</span><span class="limited-text">Sales on the brand store have ended. This item is now available only on MUSINSA, where it may also sell out early depending on stock.</span>`
         : p.ended ? `<span class="pill pill--sm limited-pill">Limited sale ended</span><span class="limited-text">This limited edition ended its sale on ${esc(p.limitedUntil)}.</span>`
         : `<span class="pill pill--sm limited-pill">Limited · until ${esc(p.limitedUntil)}</span><span class="limited-text">This limited edition will no longer be sold after ${esc(p.limitedUntil)}. Get it before then.</span>`;
       ln.style.display = p.limitedUntil ? '' : 'none';
@@ -336,7 +341,8 @@
       document.getElementById('optError').textContent = '';
       const ml = document.getElementById('musinsaLink');
       ml.href = p.musinsaNo ? 'https://www.musinsa.com/products/' + p.musinsaNo : '#';
-      ml.style.display = p.musinsaNo && !INTL ? '' : 'none';
+      ml.style.display = p.musinsaNo && !INTL && !musinsaOnly(p) ? '' : 'none';
+      document.getElementById('musinsaBuy').href = ml.href;
       if (!INTL) {
         document.getElementById('accAddr').textContent = GOF_CONFIG.RETURN_ADDRESS;
         document.getElementById('accMail').textContent = GOF_CONFIG.SUPPORT_EMAIL;
@@ -492,13 +498,20 @@
     }
 
    
+    function musinsaOnly(p) { return !INTL && p.ended && !!p.musinsaNo; }
+
+   
     function updateBuyButtons() {
       if (INTL) return;
       const so = GOF.isSoldOut(cur.product, cur.color);
       const bc = document.getElementById('btnCart'), bb = document.getElementById('btnBuy');
+      const mo = musinsaOnly(cur.product);
+      bc.parentNode.hidden = mo;
+      document.getElementById('productModal').classList.toggle('musinsa-only', mo);
+      document.getElementById('musinsaButtons').hidden = !mo;
       bc.disabled = so; bb.disabled = so;
       bb.textContent = cur.product.ended ? 'Sale ended' : so ? 'SOLD OUT' : 'Buy now';
-      document.getElementById('optError').textContent = cur.product.ended ? 'This product is no longer on sale.' : so ? 'Sold out.' : '';
+      document.getElementById('optError').textContent = mo ? '' : cur.product.ended ? 'This product is no longer on sale.' : so ? 'Sold out.' : '';
     }
 
     function addToCart(goCheckout) {

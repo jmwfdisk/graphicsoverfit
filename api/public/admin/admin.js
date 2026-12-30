@@ -182,17 +182,25 @@
       <b class="num">${num(r.n)}</b>`).join("")}</div>`;
   }
 
-  // 날짜별 방문자 막대. 높이는 SVG 속성으로 준다
+  // 날짜별 방문자 막대. 높이는 SVG 속성으로 준다. 왼쪽 눈금은 0부터 같은 간격으로 최대 5칸
   function dayChart(rows) {
     const max = Math.max(...rows.map((r) => r.visitors), 1);
+    let step = 1;
+    for (let k = 1; step * 5 < max; k *= 10) for (const m of [1, 2, 5]) { step = m * k; if (step * 5 >= max) break; }
+    const n = Math.ceil(max / step), top = n * step, w = rows.length * 10;
+    const ticks = Array.from({ length: n + 1 }, (_, i) => i * step);
+    const lines = ticks.slice(1).map((t) => `<line x1="0" x2="${w}" y1="${100 - (t / top) * 100}" y2="${100 - (t / top) * 100}"/>`).join("");
     const bars = rows.map((r, i) => {
-      const h = Math.round((r.visitors / max) * 96 * 10) / 10;
+      const h = Math.round((r.visitors / top) * 100 * 10) / 10;
       return `<rect x="${i * 10 + 1.5}" y="${100 - h}" width="7" height="${h}"><title>${md(r.day)} · 방문자 ${num(r.visitors)}명 · 조회 ${num(r.pv)}회 · 주문 ${r.orders}건</title></rect>`;
     }).join("");
     return `<div class="chart">
-      <div class="chart-top"><span class="label">날짜별 방문자</span><span class="label">최고 ${num(max)}명</span></div>
-      <svg viewBox="0 0 ${rows.length * 10} 100" preserveAspectRatio="none" role="img" aria-label="날짜별 방문자 막대 그래프. 같은 내용이 아래 표에 있습니다.">${bars}</svg>
-      <div class="chart-top"><span class="label">${md(rows[0].day)}</span><span class="label">${md(rows[rows.length - 1].day)} (오늘)</span></div>
+      <div class="chart-top"><span class="label">날짜별 방문자 (명)</span><span class="label">최고 ${num(max)}명</span></div>
+      <div class="chart-body">
+        <div class="chart-axis" aria-hidden="true">${ticks.map((t) => `<span class="label">${num(t)}</span>`).join("")}</div>
+        <svg viewBox="0 0 ${w} 100" preserveAspectRatio="none" role="img" aria-label="날짜별 방문자 막대 그래프. 같은 내용이 아래 표에 있습니다.">${lines}${bars}</svg>
+        <div class="chart-top chart-days"><span class="label">${md(rows[0].day)}</span><span class="label">${md(rows[rows.length - 1].day)} (오늘)</span></div>
+      </div>
     </div>`;
   }
 
